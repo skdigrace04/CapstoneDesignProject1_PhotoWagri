@@ -1,0 +1,83 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; }
+body { font-family: 'Gaegu', 'Jua', sans-serif; background: #2b2622; color: #4a3426; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+
+.stage { height: 100%; display: flex; justify-content: center; align-items: center; }
+.phone {
+  width: 100%; max-width: 390px; height: 100%; max-height: 844px;
+  display: flex; flex-direction: column; background: #fff; overflow: hidden; position: relative;
+}
+@media (min-width: 440px) { .phone { border-radius: 28px; box-shadow: 0 10px 40px rgba(0,0,0,.5); } }
+.phone-body { flex: 1; overflow-y: auto; min-height: 0; }
+
+/* tab bar */
+.tabbar {
+  height: 64px; display: flex; align-items: center; justify-content: space-around;
+  background: #fffaf0; border-top: 2px solid #4a3426; position: relative; flex-shrink: 0;
+}
+.tab { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; opacity: .5; flex: 1; }
+.tab.active { opacity: 1; font-weight: 700; }
+.tab-icon { font-size: 20px; }
+.tab-center {
+  width: 64px; height: 64px; border-radius: 50%; margin-top: -26px; flex-shrink: 0;
+  background: #fffaf0; border: 3px solid #4a3426; font-size: 28px;
+}
+
+.empty-tab, .subpage-body { display: flex; height: 100%; align-items: center; justify-content: center; text-align: center; font-size: 20px; line-height: 1.6; }
+.subpage { height: 100%; display: flex; flex-direction: column; background: #fdf3e4; }
+.subpage-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 2px solid #4a3426; }
+.subpage-header button { font-size: 24px; }
+.subpage-header h2 { font-family: 'Jua'; font-size: 20px; }
+.subpage-body { flex: 1; }
+.detail { text-align: center; padding: 24px; }
+.detail-emoji { font-size: 120px; line-height: 1.2; }
+.detail h3 { font-family: 'Jua'; font-size: 28px; margin: 8px 0; }
+.detail p { font-size: 18px; margin-top: 6px; }
+.detail-note { opacity: .7; }
+
+/* calendar page */
+.calendar-page {
+  background: var(--bg); min-height: 100%; padding: 0 14px 14px; display: flex; flex-direction: column;
+  position: relative; transition: background .3s;
+}
+.hero { position: relative; height: 210px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.deco { position: absolute; font-size: 38px; }
+.deco-0 { top: 8px; left: -2px; transform: rotate(-20deg); }
+.deco-1 { top: 4px; right: 6px; font-size: 44px; transform: rotate(20deg); }
+.deco-2 { top: 80px; left: 4px; font-size: 30px; }
+.deco-3 { top: 70px; right: 0; font-size: 34px; transform: rotate(-12deg); }
+.hero-text { position: absolute; top: 56px; left: 0; right: 0; text-align: center; font-size: 20px; font-weight: 700; padding: 0 56px; }
+.view-toggle {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  padding: 2px 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--paper); font-size: 15px;
+}
+.month-title { font-family: 'Jua'; font-size: 52px; letter-spacing: 2px; color: var(--title); -webkit-text-stroke: 2px var(--line); paint-order: stroke fill; line-height: 1; }
+
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 22px; font-weight: 700; margin: 10px 0 4px; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 3px solid var(--line); border-left: 3px solid var(--line); background: var(--paper); border-radius: 4px; }
+.cell {
+  aspect-ratio: 1 / 1.1; position: relative; border-right: 3px solid var(--line); border-bottom: 3px solid var(--line);
+  text-align: left; padding: 2px 4px; display: block;
+}
+.cell.blank { background: var(--bg); opacity: .5; cursor: default; }
+.cell.today { background: var(--today); }
+.num { font-size: 28px; font-weight: 700; color: var(--faint); line-height: 1; }
+.stamp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; padding-top: 8px; }
+
+.gather { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; min-height: 240px; align-content: start; }
+.gather-empty { grid-column: 1 / -1; text-align: center; padding: 60px 0; font-size: 20px; }
+.gather-card { background: var(--paper); border: 3px solid var(--line); border-radius: 14px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; }
+.gather-emoji { font-size: 44px; }
+.gather-name { font-size: 16px; font-weight: 700; }
+.gather-date { font-size: 14px; opacity: .6; }
+
+.progress-box { margin-top: 12px; padding: 0 6px; display: grid; grid-template-columns: 1fr auto; row-gap: 4px; align-items: center; font-size: 18px; font-weight: 700; }
+.bar { grid-column: 1 / -1; height: 14px; border: 2.5px solid var(--line); border-radius: 8px; background: var(--paper); overflow: hidden; }
+.bar div { height: 100%; background: var(--title); }
+.count { text-align: right; }
+
+.month-nav { margin: 14px 0 4px; display: flex; justify-content: center; align-items: center; gap: 16px; font-size: 26px; position: relative; }
+.month-nav strong { font-family: 'Jua'; font-size: 28px; min-width: 28px; text-align: center; }
+.month-nav .year { position: absolute; right: 4px; font-size: 16px; opacity: .6; }
+.bottom-deco { display: flex; justify-content: space-between; font-size: 34px; padding: 0 8px; margin-top: auto; }

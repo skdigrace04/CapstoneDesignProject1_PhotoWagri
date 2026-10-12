@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import TabBar from './components/TabBar.jsx';
+import CalendarPage from './components/CalendarPage.jsx';
+import SubPage from './components/SubPage.jsx';
+
+const TAB_LABELS = { dex: '도감', exchange: '교환', my: '마이' };
+
+export default function App() {
+  const [tab, setTab] = useState('calendar');
+  const [writeDate, setWriteDate] = useState(null); // 기록하기 화면 (비어 있음)
+
+  const openWrite = (date) => setWriteDate(date ?? new Date());
+
+  return (
+    <div className="stage">
+      <div className="phone">
+        <div className="phone-body">
+          {writeDate ? (
+            <SubPage title="기록하기" onBack={() => setWriteDate(null)}>
+              {writeDate.getFullYear()}년 {writeDate.getMonth() + 1}월 {writeDate.getDate()}일
+              <br />
+              (기록하기 화면은 아직 준비 중)
+            </SubPage>
+          ) : tab === 'calendar' ? (
+            <CalendarPage onWrite={openWrite} />
+          ) : (
+            <div className="empty-tab">{TAB_LABELS[tab]} 탭 (비어 있음)</div>
+          )}
+        </div>
+        {!writeDate && <TabBar tab={tab} onChange={setTab} onWrite={() => openWrite()} />}
+      </div>
+    </div>
+  );
+}
