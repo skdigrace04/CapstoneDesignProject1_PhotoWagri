@@ -83,14 +83,36 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .bottom-deco { display: flex; justify-content: space-between; font-size: 34px; padding: 0 8px; margin-top: auto; }
 
 /* title screen */
-.title-screen { height: 100%; display: flex; flex-direction: column; justify-content: space-between; align-items: center; background: #fdf3e4; padding: 110px 40px 70px; }
-.title-main { display: flex; flex-direction: column; align-items: center; gap: 36px; }
-.title-logo { width: 150px; height: 150px; border-radius: 50%; background: #e8d9bd; border: 3px solid #4a3426; display: flex; align-items: center; justify-content: center; font-family: 'Jua'; font-size: 24px; }
-.title-tagline { text-align: center; font-size: 22px; font-weight: 700; line-height: 1.5; }
-.title-buttons { width: 100%; display: flex; flex-direction: column; gap: 14px; align-items: center; }
-.title-btn { width: 100%; max-width: 240px; height: 52px; border: 3px solid #4a3426; border-radius: 14px; background: #fffaf0; font-family: 'Jua'; font-size: 20px; }
-.title-btn:active { background: #e8d9bd; }
-.temp-done { margin-top: 16px; }
+.title-screen {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+.title-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+.title-click-area {
+  position: absolute;
+  left: 9%;
+  width: 82%;
+  height: 7%;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  z-index: 10;
+}
+.login-area {
+  top: 79%;
+}
+.signup-area {
+  top: 89%;
+}
 
 /* write page */
 .write-page { background: #fdf3e4; }
