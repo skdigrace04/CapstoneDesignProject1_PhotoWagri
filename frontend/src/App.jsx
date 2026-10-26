@@ -14,6 +14,8 @@ export default function App() {
   const [tab, setTab] = useState('calendar');
   const [writeDate, setWriteDate] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
+  const [generatedImage, setGeneratedImage] = useState(null);
+  const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
     async function checkSession() {
@@ -77,13 +79,62 @@ export default function App() {
     <div className="stage">
       <div className="phone">
         <div className="phone-body">
-          {writeDate ? (
+          {generatedImage ? (
+            <div className="character-result">
+              <h2>나만의 캐릭터</h2>
+              <img
+                src={generatedImage}
+                alt="AI가 생성한 캐릭터"
+                style={{ width: '100%', maxWidth: '320px' }}
+              />
+              <button onClick={() => setGeneratedImage(null)}>
+                캘린더로 돌아가기
+              </button>
+            </div>
+          ) : writeDate ? (
             <WritePage
               date={writeDate}
               onBack={() => setWriteDate(null)}
-              onSubmit={(record) => {
-                console.log('기록 제출', record);
-                alert('캐릭터 생성은 아직 준비 중이에요.');
+              onSubmit={async (record) => {
+                if (generating) return;
+
+                setGenerating(true);
+
+                try {
+                  const formData = new FormData();
+                  formData.append('image', record.photos[0]);
+                  formData.append('note', record.note);
+
+                  const response = await fetch('/generate_character.php', {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'include',
+                  });
+
+                  const resultText = await response.text();
+                  console.log('서버 응답:', resultText);
+
+                  let data;
+
+                  try {
+                    data = JSON.parse(resultText);
+                  } catch {
+                    throw new Error('서버가 JSON이 아닌 응답을 반환했어요. F12 콘솔을 확인해주세요.');
+                  }
+
+                  if (!response.ok || !data.success) {
+                    throw new Error(
+                      data.message || '캐릭터 생성에 실패했습니다.'
+                    );
+                  }
+
+                  setGeneratedImage(`data:image/png;base64,${data.image}`);
+                  setWriteDate(null);
+                } catch (error) {
+                  alert(error.message || '캐릭터 생성 중 오류가 발생했습니다.');
+                } finally {
+                  setGenerating(false);
+                }
               }}
             />
           ) : tab === 'calendar' ? (
@@ -92,6 +143,7 @@ export default function App() {
             <div className="empty-tab">{TAB_LABELS[tab]} 탭 (비어 있음)</div>
           )}
         </div>
+
         {!writeDate && (
           <TabBar
             tab={tab}

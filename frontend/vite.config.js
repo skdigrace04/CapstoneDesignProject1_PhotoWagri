@@ -9,6 +9,7 @@ export default defineConfig({
       '/post.php': 'http://localhost:8000',
       '/check_id.php': 'http://localhost:8000',
       '/session_check.php': 'http://localhost:8000',
+      '/generate_character.php': 'http://localhost:8000',
     },
   },
 });
