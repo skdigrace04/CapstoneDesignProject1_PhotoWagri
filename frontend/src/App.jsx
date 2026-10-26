@@ -3,6 +3,7 @@ import TabBar from './components/TabBar.jsx';
 import CalendarPage from './components/CalendarPage.jsx';
 import SubPage from './components/SubPage.jsx';
 import TitleScreen from './components/TitleScreen.jsx';
+import WritePage from './components/WritePage.jsx';
 
 const TAB_LABELS = { dex: '도감', exchange: '교환', my: '마이' };
 
@@ -39,11 +40,15 @@ export default function App() {
       <div className="phone">
         <div className="phone-body">
           {writeDate ? (
-            <SubPage title="기록하기" onBack={() => setWriteDate(null)}>
-              {writeDate.getFullYear()}년 {writeDate.getMonth() + 1}월 {writeDate.getDate()}일
-              <br />
-              (기록하기 화면은 아직 준비 중)
-            </SubPage>
+            <WritePage
+              date={writeDate}
+              onBack={() => setWriteDate(null)}
+              onSubmit={(record) => {
+                // TODO: 캐릭터 생성 API 연동 (AI 분석 → 캐릭터 상세)
+                console.log('기록 제출', record);
+                alert('캐릭터 생성은 아직 준비 중이에요.');
+              }}
+            />
           ) : tab === 'calendar' ? (
             <CalendarPage onWrite={openWrite} />
           ) : (
