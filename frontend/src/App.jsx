@@ -63,12 +63,10 @@ export default function App() {
               />
             </SubPage>
           ) : (
-            <SubPage title="로그인" onBack={() => setScreen('title')}>
-              <LoginForm
-                onSignup={() => setScreen('signup')}
-                onLoginSuccess={() => setScreen('app')}
-              />
-            </SubPage>
+            <LoginForm
+              onSignup={() => setScreen('signup')}
+              onLoginSuccess={() => setScreen('app')}
+            />
           )}
         </div>
       </div>

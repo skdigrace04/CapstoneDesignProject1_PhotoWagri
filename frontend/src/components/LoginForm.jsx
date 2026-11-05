@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 
 function LoginForm({ onSignup, onLoginSuccess }) {
@@ -47,57 +48,75 @@ function LoginForm({ onSignup, onLoginSuccess }) {
   }
 
   return (
-    <>
-      <div className="login-container">
-        <h2>로그인</h2>
+    <div className="login-screen">
+      {/* 로그인 화면 배경 */}
+      <img
+        className="login-layer"
+        src="/images/loginform.png"
+        alt=""
+        style={{ objectFit: 'contain' }}
+      />
 
-        <form
-          name="login_form"
-          onSubmit={checkform}
-        >
-          <div className="input-group">
-            <input
-              type="text"
-              name="user_id"
-              placeholder="아이디"
-              value={userId}
-              onChange={(e) => setUserId(e.target.value)}
-            />
-          </div>
+      {/* 상단 로그인 제목 이미지 */}
+      <img
+        className="login-layer"
+        src="/images/loginform_header.png"
+        alt=""
+      />
 
-          <div className="input-group">
-            <input
-              type="password"
-              name="user_password"
-              placeholder="비밀번호"
-              value={userPassword}
-              onChange={(e) => setUserPassword(e.target.value)}
-            />
-          </div>
+      {/* 로그인 버튼 이미지 */}
+      <img
+        className="login-layer"
+        src="/images/loginform_login.png"
+        alt=""
+      />
 
-          <input
-            type="submit"
-            value="로그인"
-            className="login-btn"
-            disabled={loading}
-          />
-        </form>
+      {/* 회원가입 버튼 이미지 */}
+      <img
+        className="login-layer"
+        src="/images/loginform_signup.png"
+        alt=""
+      />
 
-        <div className="signup-link">
-          <br />
-          회원이 아니신가요?
-          <br />
-          <br />
+      {/* 실제 입력 및 클릭 영역 */}
+      <form
+        className="login-form-overlay"
+        name="login_form"
+        onSubmit={checkform}
+      >
+        <input
+          className="login-id-input"
+          type="text"
+          name="user_id"
+          placeholder=" "
+          value={userId}
+          onChange={(e) => setUserId(e.target.value)}
+        />
 
-          <input
-            type="button"
-            value="회원가입"
-            className="login-signup-btn"
-            onClick={onSignup}
-          />
-        </div>
-      </div>
-    </>
+        <input
+          className="login-password-input"
+          type="password"
+          name="user_password"
+          placeholder=" "
+          value={userPassword}
+          onChange={(e) => setUserPassword(e.target.value)}
+        />
+
+        <button
+          type="submit"
+          className="login-click-area"
+          disabled={loading}
+          aria-label="로그인"
+        />
+      </form>
+
+      <button
+        type="button"
+        className="signup-click-area"
+        onClick={onSignup}
+        aria-label="회원가입"
+      />
+    </div>
   );
 }
 
