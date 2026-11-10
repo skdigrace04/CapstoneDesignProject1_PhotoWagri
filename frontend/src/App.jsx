@@ -4,15 +4,35 @@ import CalendarPage from './components/CalendarPage.jsx';
 import SubPage from './components/SubPage.jsx';
 import TitleScreen from './components/TitleScreen.jsx';
 import WritePage from './components/WritePage.jsx';
-
-const TAB_LABELS = { dex: '도감', exchange: '교환', my: '마이' };
+import DexPage from './components/DexPage.jsx';
+import ExchangePage from './components/ExchangePage.jsx';
+import MyPage from './components/MyPage.jsx';
 
 export default function App() {
   const [screen, setScreen] = useState('title'); // title | signup | login | app
   const [tab, setTab] = useState('calendar');
   const [writeDate, setWriteDate] = useState(null); // 기록하기 화면 (비어 있음)
 
+  const [exchangeInit, setExchangeInit] = useState(null); // 다른 탭에서 교환 화면으로 바로 진입할 때
+
   const openWrite = (date) => setWriteDate(date ?? new Date());
+
+  const changeTab = (next) => {
+    setExchangeInit(null);
+    setTab(next);
+  };
+
+  // 마이 > 보유자 목록 > 교환 제안 → 교환03(요청 작성)으로 이동
+  const proposeExchange = (holding) => {
+    setExchangeInit([{ name: 'main' }, { name: 'compose', holding }]);
+    setTab('exchange');
+  };
+
+  const logout = () => {
+    setWriteDate(null);
+    setTab('calendar');
+    setScreen('title');
+  };
 
   if (screen !== 'app') {
     return (
@@ -51,11 +71,19 @@ export default function App() {
             />
           ) : tab === 'calendar' ? (
             <CalendarPage onWrite={openWrite} />
+          ) : tab === 'dex' ? (
+            <DexPage />
+          ) : tab === 'exchange' ? (
+            <ExchangePage initial={exchangeInit} />
           ) : (
-            <div className="empty-tab">{TAB_LABELS[tab]} 탭 (비어 있음)</div>
+            <MyPage
+              onGoCalendar={() => changeTab('calendar')}
+              onProposeExchange={proposeExchange}
+              onLogout={logout}
+            />
           )}
         </div>
-        {!writeDate && <TabBar tab={tab} onChange={setTab} onWrite={() => openWrite()} />}
+        {!writeDate && <TabBar tab={tab} onChange={changeTab} onWrite={() => openWrite()} />}
       </div>
     </div>
   );

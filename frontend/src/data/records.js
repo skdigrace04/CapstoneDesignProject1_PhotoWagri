@@ -34,3 +34,18 @@ export function getMonthRecords(year, month) {
   }
   return records;
 }
+
+// 도감용: 이 캐릭터가 처음 태어난 기록(최근 24개월 중 가장 오래된 것)을 찾는다. 없으면 null.
+export function findCharacterRecord(characterId, months = 24) {
+  const now = new Date();
+  for (let k = months - 1; k >= 0; k--) {
+    const base = new Date(now.getFullYear(), now.getMonth() - k, 1);
+    const year = base.getFullYear();
+    const month = base.getMonth();
+    const hit = Object.entries(getMonthRecords(year, month))
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .find(([, rec]) => rec.character.id === characterId);
+    if (hit) return { date: new Date(year, month, Number(hit[0].slice(8))), note: hit[1].note };
+  }
+  return null;
+}

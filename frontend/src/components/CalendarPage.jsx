@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { getTheme } from '../data/themes.js';
 import { dateKey, getMonthRecords } from '../data/records.js';
-import SubPage from './SubPage.jsx';
+import CharacterDetail from './CharacterDetail.jsx';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -35,16 +35,12 @@ export default function CalendarPage({ onWrite }) {
   if (detail) {
     const { character, note, date } = detail;
     return (
-      <SubPage title="캐릭터 상세" onBack={() => setDetail(null)}>
-        <div className="detail">
-          <div className="detail-emoji">{character.emoji}</div>
-          <h3>{character.name}</h3>
-          <p>{character.desc}</p>
-          <p className="detail-note">
-            {date.getFullYear()}.{date.getMonth() + 1}.{date.getDate()} · "{note}"
-          </p>
-        </div>
-      </SubPage>
+      <CharacterDetail
+        character={character}
+        collected
+        record={{ date, note, photos: [] }}
+        onBack={() => setDetail(null)}
+      />
     );
   }
 
