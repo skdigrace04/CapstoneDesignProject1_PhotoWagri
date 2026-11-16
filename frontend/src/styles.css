@@ -83,16 +83,36 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .bottom-deco { display: flex; justify-content: space-between; font-size: 34px; padding: 0 8px; margin-top: auto; }
 
 /* title screen */
-.title-screen { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 40px 64px; overflow: hidden; background: #8fc15a; }
-.title-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
-.title-buttons { position: relative; width: 100%; display: flex; flex-direction: column; gap: 14px; align-items: center; }
-.title-start, .title-login { width: 100%; max-width: 240px; height: 54px; border-radius: 27px; font-family: 'Jua'; font-size: 21px; box-shadow: 0 4px 0 rgba(0,0,0,.18); transition: transform .08s; }
-.title-start { background: #ffb4cc; color: #fff; border: 3px solid #fff; text-shadow: 0 2px 0 rgba(160,60,100,.45); }
-.title-login { background: rgba(255,255,255,.9); color: #5a7a30; border: 3px solid #fff; }
-.title-start:active, .title-login:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
-.title-btn { width: 100%; max-width: 240px; height: 52px; border: 3px solid #4a3426; border-radius: 14px; background: #fffaf0; font-family: 'Jua'; font-size: 20px; }
-.title-btn:active { background: #e8d9bd; }
-.temp-done { margin-top: 16px; }
+.title-screen {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+.title-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+.title-click-area {
+  position: absolute;
+  left: 9%;
+  width: 82%;
+  height: 7%;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  z-index: 10;
+}
+.login-area {
+  top: 79%;
+}
+.signup-area {
+  top: 89%;
+}
 
 /* write page */
 .write-page { background: #fdf3e4; }
@@ -190,3 +210,74 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .cd-memo p { font-size: 17px; line-height: 1.45; }
 .cd-line { display: flex; align-items: center; gap: 12px; margin: 14px 8px 0; text-align: left; font-size: 18px; }
 .cd-icon { width: 28px; text-align: center; font-size: 26px; color: #a89a8a; }
+
+/* 로그인 화면: 타이틀 화면과 동일한 크기 */
+.login-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  flex: 0 0 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.login-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+/* 입력란과 버튼 위치는 이미지에 맞춰 조절 */
+.login-form-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+.login-id-input,
+.login-password-input {
+  position: absolute;
+  left: 18%;
+  width: 64%;
+  height: 6%;
+  border: none;
+  outline: none;
+  background: transparent;
+  text-align: center;
+  font: inherit;
+  font-size: 18px;
+  color: #4a3426;
+}
+
+.login-id-input {
+  top: 43%;
+}
+
+.login-password-input {
+  top: 52%;
+}
+
+/* 로그인 버튼 클릭 영역 */
+.login-click-area,
+.signup-click-area {
+  position: absolute;
+  left: 9%;
+  width: 82%;
+  height: 7%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  z-index: 11;
+}
+
+.login-click-area {
+  top: 65%;
+}
+
+.signup-click-area {
+  top: 89%;
+}

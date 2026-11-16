@@ -1,14 +1,29 @@
-import titleBg from '../assets/title-bg.webp';
-
-// 타이틀 일러스트(로고 포함)를 배경으로 깔고 버튼만 올린다
 export default function TitleScreen({ onStart, onLogin }) {
   return (
     <div className="title-screen">
-      <img className="title-bg" src={titleBg} alt="포토와그리" />
-      <div className="title-buttons">
-        <button className="title-start" onClick={onStart}>시작하기</button>
-        <button className="title-login" onClick={onLogin}>로그인</button>
-      </div>
+      <img className="title-layer" src="/images/main_bg.png" alt="" />
+      <img className="title-layer" src="/images/login_button.png" alt="" />
+      <img className="title-layer" src="/images/signup_button.png" alt="" />
+
+      <button
+        type="button"
+        className="title-click-area login-area"
+        onClick={() => {
+          console.log("로그인 클릭");
+          onLogin();
+        }}
+        aria-label="로그인"
+      />
+
+      <button
+        type="button"
+        className="title-click-area signup-area"
+        onClick={() => {
+          console.log("회원가입 클릭");
+          onStart();
+        }}
+        aria-label="회원가입"
+      />
     </div>
   );
 }
