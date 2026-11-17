@@ -120,8 +120,18 @@ export default function App() {
 
                 try {
                   const formData = new FormData();
-                  formData.append('image', record.photos[0]);
+
+                  // 선택한 사진을 모두 전송
+                  record.photos.forEach((photo) => {
+                    formData.append('image[]', photo);
+                  });
+
                   formData.append('note', record.note);
+
+                  formData.append(
+                    'record_date',
+                    `${writeDate.getFullYear()}-${String(writeDate.getMonth() + 1).padStart(2, '0')}-${String(writeDate.getDate()).padStart(2, '0')}`
+                  );
 
                   const response = await fetch('/generate_character.php', {
                     method: 'POST',
