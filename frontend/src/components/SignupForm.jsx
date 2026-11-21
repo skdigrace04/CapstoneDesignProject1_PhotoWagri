@@ -1,7 +1,7 @@
 
 import { useRef, useState } from 'react';
 
-function SignupForm({ onSignupComplete }) {
+function SignupForm({ onBack, onSignupComplete }) {
   const formRef = useRef(null);
   const [idChecked, setIdChecked] = useState(false);
 
@@ -189,10 +189,31 @@ function SignupForm({ onSignupComplete }) {
 
 
   return (
-    <>
+    <div className="signup-screen">
+      {/* 상단 '< 회원가입' 헤더 (로그인 화면과 동일한 스타일) */}
+      <button
+        type="button"
+        className="signup-header"
+        onClick={onBack}
+        aria-label="뒤로가기"
+      >
+        <img
+          className="signup-header-arrow"
+          src="/images/signupform_back.png"
+          alt=""
+        />
+        <img
+          className="signup-header-text"
+          src="/images/signupform_title.png"
+          alt=""
+        />
+      </button>
 
+      <div className="signup-scroll">
       <div className="signup-container">
-        <h2>회원가입</h2>
+        <h2 className="signup-card-title">
+          <img src="/images/signupform_cardtitle.png" alt="회원가입" />
+        </h2>
 
         <form
           ref={formRef}
@@ -254,6 +275,11 @@ function SignupForm({ onSignupComplete }) {
               id="custom_birth"
               type="date"
               name="custom_birth"
+              data-empty="true"
+              onChange={(e) => {
+                // 날짜를 고르기 전에는 회색(placeholder 색)으로 표시
+                e.target.dataset.empty = e.target.value ? 'false' : 'true';
+              }}
             />
           </div>
 
@@ -317,7 +343,8 @@ function SignupForm({ onSignupComplete }) {
           />
         </form>
       </div>
-    </>
+      </div>
+    </div>
   );
 }
 

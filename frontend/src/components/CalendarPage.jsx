@@ -3,7 +3,7 @@ import { getTheme } from '../data/themes.js';
 import { dateKey, getMonthRecords } from '../data/records.js';
 import CharacterDetail from './CharacterDetail.jsx';
 
-const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 export default function CalendarPage({ onWrite }) {
   const now = new Date();
@@ -82,6 +82,8 @@ export default function CalendarPage({ onWrite }) {
           <div className="weekdays">
             {WEEKDAYS.map((w, i) => <span key={i}>{w}</span>)}
           </div>
+          {/* 달력 영역은 항상 6주 높이만큼 자리를 잡음 → 5주인 달도 아래 차카몬/월 이동 위치 고정 */}
+          <div className="calendar-area">
           <div className="grid">
             {cells.map((d, i) => {
               const rec = d && records[dateKey(year, month, d)];
@@ -97,6 +99,7 @@ export default function CalendarPage({ onWrite }) {
                 </button>
               );
             })}
+          </div>
           </div>
         </>
       ) : (

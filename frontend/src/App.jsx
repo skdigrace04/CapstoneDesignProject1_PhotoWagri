@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import TabBar from './components/TabBar.jsx';
 import CalendarPage from './components/CalendarPage.jsx';
-import SubPage from './components/SubPage.jsx';
 import TitleScreen from './components/TitleScreen.jsx';
 import WritePage from './components/WritePage.jsx';
 import DexPage from './components/DexPage.jsx';
@@ -77,13 +76,13 @@ export default function App() {
               onLogin={() => setScreen('login')}
             />
           ) : screen === 'signup' ? (
-            <SubPage title="회원가입" onBack={() => setScreen('title')}>
-              <SignupForm
-                onSignupComplete={() => setScreen('login')}
-              />
-            </SubPage>
+            <SignupForm
+              onBack={() => setScreen('title')}
+              onSignupComplete={() => setScreen('login')}
+            />
           ) : (
             <LoginForm
+              onBack={() => setScreen('title')}
               onSignup={() => setScreen('signup')}
               onLoginSuccess={() => setScreen('app')}
             />
