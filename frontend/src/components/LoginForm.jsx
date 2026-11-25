@@ -1,7 +1,6 @@
-
 import { useState } from 'react';
 
-function LoginForm({ onSignup, onLoginSuccess }) {
+function LoginForm({ onBack, onSignup, onLoginSuccess }) {
   const [userId, setUserId] = useState('');
   const [userPassword, setUserPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -54,7 +53,6 @@ function LoginForm({ onSignup, onLoginSuccess }) {
         className="login-layer"
         src="/images/loginform.png"
         alt=""
-        style={{ objectFit: 'contain' }}
       />
 
       {/* 상단 로그인 제목 이미지 */}
@@ -64,19 +62,8 @@ function LoginForm({ onSignup, onLoginSuccess }) {
         alt=""
       />
 
-      {/* 로그인 버튼 이미지 */}
-      <img
-        className="login-layer"
-        src="/images/loginform_login.png"
-        alt=""
-      />
-
-      {/* 회원가입 버튼 이미지 */}
-      <img
-        className="login-layer"
-        src="/images/loginform_signup.png"
-        alt=""
-      />
+      {/* 로그인/회원가입 버튼 이미지는 각 버튼(.login-click-area / .signup-click-area)의
+          배경으로 표시 → 누를 때 모션이 적용됨 */}
 
       {/* 실제 입력 및 클릭 영역 */}
       <form
@@ -109,6 +96,13 @@ function LoginForm({ onSignup, onLoginSuccess }) {
           aria-label="로그인"
         />
       </form>
+
+      <button
+        type="button"
+        className="login-back-area"
+        onClick={onBack}
+        aria-label="뒤로가기"
+      />
 
       <button
         type="button"

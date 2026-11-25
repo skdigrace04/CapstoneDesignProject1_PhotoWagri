@@ -52,7 +52,8 @@ export default function WritePage({ date, onBack, onSubmit }) {
         <button onClick={onBack} aria-label="뒤로가기">←</button>
         <h2>기록하기</h2>
         <span className="write-date">
-          {date.getFullYear()}.{date.getMonth() + 1}.{date.getDate()}
+          {/* 월·일을 항상 두 자리로 (예: 2026.11.02) */}
+          {date.getFullYear()}.{String(date.getMonth() + 1).padStart(2, '0')}.{String(date.getDate()).padStart(2, '0')}
         </span>
       </header>
 
