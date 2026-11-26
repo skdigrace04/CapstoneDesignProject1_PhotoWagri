@@ -1,19 +1,40 @@
 import { useMemo, useState } from 'react';
 import { getTheme } from '../data/themes.js';
-import { dateKey, getMonthRecords } from '../data/records.js';
-import CharacterDetail from './CharacterDetail.jsx';
+import { dateKey } from '../data/records.js';
+import { byDate, inMonth } from '../data/myCharacters.js';
+import { useAppData } from '../state/AppData.jsx';
+import useIdleMotion from '../hooks/useIdleMotion.js';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
+// 움직이는 캐릭터 이미지: 평소엔 숨쉬기/살랑살랑을 무작위로 번갈아, playing 이면 터치 모션
+function MovingChar({ character, className, playing = false, onPlayEnd }) {
+  const idle = useIdleMotion();
+  return (
+    <img
+      className={`${className} ${playing ? 'tap' : idle.className}`}
+      style={playing ? undefined : idle.style}
+      src={character.image}
+      alt={character.name}
+      draggable={false}
+      onAnimationIteration={idle.onAnimationIteration}
+      // 기본 모션은 무한 반복이라 끝나지 않음 → 터치 모션이 끝났을 때만 기본 모션으로 복귀
+      onAnimationEnd={(e) => e.animationName === 'room-hop' && onPlayEnd?.()}
+    />
+  );
+}
+
 export default function CalendarPage({ onWrite }) {
   const now = new Date();
+  const { characters } = useAppData();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
   const [view, setView] = useState('calendar'); // calendar | gather (모아보기)
-  const [detail, setDetail] = useState(null);
+  const [tapped, setTapped] = useState(null); // 방금 터치한 캐릭터 id (터치 모션 재생 중)
 
   const theme = getTheme(month);
-  const records = useMemo(() => getMonthRecords(year, month), [year, month]);
+  // 날짜 → 캐릭터. 날짜 칸 = 그 캐릭터의 방
+  const records = useMemo(() => byDate(inMonth(characters, year, month)), [characters, year, month]);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDay = new Date(year, month, 1).getDay();
   const collected = Object.keys(records).length;
@@ -26,23 +47,12 @@ export default function CalendarPage({ onWrite }) {
     setMonth(d.getMonth());
   };
 
+  // 캐릭터가 있는 날짜: 터치 모션만 (상세페이지는 도감에서) / 빈 날짜: 기록하기
   const selectDay = (d) => {
     const rec = records[dateKey(year, month, d)];
-    if (rec) setDetail({ ...rec, date: new Date(year, month, d) });
+    if (rec) setTapped(rec.id);
     else onWrite(new Date(year, month, d));
   };
-
-  if (detail) {
-    const { character, note, date } = detail;
-    return (
-      <CharacterDetail
-        character={character}
-        collected
-        record={{ date, note, photos: [] }}
-        onBack={() => setDetail(null)}
-      />
-    );
-  }
 
   const cells = [];
   for (let i = 0; i < firstDay; i++) cells.push(null);
@@ -95,7 +105,16 @@ export default function CalendarPage({ onWrite }) {
                   onClick={() => d && selectDay(d)}
                 >
                   {d && <span className="num">{d}</span>}
-                  {rec && <span className="stamp">{rec.character.emoji}</span>}
+                  {rec && (
+                    <span className="room">
+                      <MovingChar
+                        character={rec}
+                        className="room-char"
+                        playing={tapped === rec.id}
+                        onPlayEnd={() => setTapped(null)}
+                      />
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -105,16 +124,13 @@ export default function CalendarPage({ onWrite }) {
       ) : (
         <div className="gather">
           {sortedRecords.length === 0 && <p className="gather-empty">이 달에는 아직 차카몬이 없어요</p>}
+          {/* 지금은 목록만. 2단계에서 방 안을 돌아다니는 모아보기로 바뀜 */}
           {sortedRecords.map(([key, rec]) => (
-            <button
-              key={key}
-              className="gather-card"
-              onClick={() => setDetail({ ...rec, date: new Date(year, month, Number(key.slice(8))) })}
-            >
-              <span className="gather-emoji">{rec.character.emoji}</span>
-              <span className="gather-name">{rec.character.name}</span>
+            <div key={key} className="gather-card">
+              <MovingChar character={rec} className="gather-img" />
+              <span className="gather-name">{rec.name}</span>
               <span className="gather-date">{Number(key.slice(8))}일</span>
-            </button>
+            </div>
           ))}
         </div>
       )}

@@ -1,10 +1,28 @@
 <?php
 
+// PHP 오류를 브라우저에 그대로 보내지 않음 (오류 내용에 API 키 일부가 찍힐 수 있음) → 서버 로그에만 기록
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+register_shutdown_function(function () {
+    $error = error_get_last();
+    if ($error && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: application/json; charset=UTF-8');
+        }
+        echo json_encode([
+            'success' => false,
+            'message' => '서버 오류가 발생했습니다. 서버 로그를 확인해주세요.'
+        ], JSON_UNESCAPED_UNICODE);
+    }
+});
+
 set_time_limit(300);
 
 session_start();
 
 require_once __DIR__ . '/dbconn.php';
+require_once __DIR__ . '/character_info.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -59,6 +77,21 @@ if (
     respond(400, [
         'success' => false,
         'message' => '올바른 날짜를 선택해주세요. 미래 날짜에는 기록할 수 없습니다.'
+    ]);
+}
+
+// 하루 1개: 이미 기록한 날짜면 AI 호출 전에 막는다 (비용 낭비 방지)
+$dupStmt = mysqli_prepare($connect, 'SELECT 1 FROM character_records WHERE userid = ? AND record_date = ?');
+mysqli_stmt_bind_param($dupStmt, 'ss', $_SESSION['userid'], $recordDate);
+mysqli_stmt_execute($dupStmt);
+mysqli_stmt_store_result($dupStmt);
+$alreadyRecorded = mysqli_stmt_num_rows($dupStmt) > 0;
+mysqli_stmt_close($dupStmt);
+
+if ($alreadyRecorded) {
+    respond(409, [
+        'success' => false,
+        'message' => '이 날짜에는 이미 캐릭터가 있어요. 하루에 하나만 만들 수 있어요.'
     ]);
 }
 
@@ -333,7 +366,7 @@ foreach ($userImages as $userImage) {
     );
 }
 
-// 이미지 생성 설정
+// 이미지 생성 설정 (캐릭터 원본은 정지 PNG. 움직이는 GIF 설정은 모션 생성에서 사용)
 $fields = [
     'model' => 'gpt-image-2.6-sunburst',
     'prompt' => $prompt,
@@ -422,6 +455,11 @@ if ($characterData === false) {
         'message' => '생성된 이미지를 저장할 수 없습니다.'
     ]);
 }
+
+// 도감용 캐릭터 정보 (이름·소개 등은 AI, 희귀도는 확률). AI 실패 시 기본값으로 계속 진행
+$info = generateCharacterInfo($apiKey, $characterData, $note);
+$rarity = pickRarity();
+$keywordsJson = json_encode($info['keywords'], JSON_UNESCAPED_UNICODE);
 
 // 저장 폴더 설정
 // backend 폴더 바깥의 프로젝트 루트에 저장
@@ -516,8 +554,8 @@ try {
     $userid = $_SESSION['userid'];
 
     $sql = "INSERT INTO character_records
-            (userid, character_image, note, record_date)
-            VALUES (?, ?, ?, ?)";
+            (userid, character_image, name, name_en, description, personality, keywords, rarity, note, record_date)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     $stmt = mysqli_prepare($connect, $sql);
 
@@ -527,9 +565,15 @@ try {
 
     mysqli_stmt_bind_param(
         $stmt,
-        'ssss',
+        'sssssssiss',
         $userid,
         $characterDbPath,
+        $info['name'],
+        $info['name_en'],
+        $info['description'],
+        $info['personality'],
+        $keywordsJson,
+        $rarity,
         $note,
         $recordDate
     );
@@ -582,9 +626,17 @@ try {
 
     error_log('Character save failed: ' . $e->getMessage());
 
+    // 같은 날짜에 동시에 두 번 요청한 경우 (uniq_user_date 위반)
+    if ($e instanceof mysqli_sql_exception && $e->getCode() === 1062) {
+        respond(409, [
+            'success' => false,
+            'message' => '이 날짜에는 이미 캐릭터가 있어요. 하루에 하나만 만들 수 있어요.'
+        ]);
+    }
+
     respond(500, [
         'success' => false,
-        'message' => '캐릭터 정보를 데이터베이스에 저장하지 못했습니다.'
+        'message' => '캐릭터 저장 실패: ' . $e->getMessage()
     ]);
 }
 
@@ -593,7 +645,17 @@ respond(200, [
     'success' => true,
     'image' => $generatedImage,
     'format' => 'png',
-    'record_id' => $recordId
+    'record_id' => $recordId,
+    'character' => [
+        'id' => $recordId,
+        'name' => $info['name'],
+        'nameEn' => $info['name_en'],
+        'description' => $info['description'],
+        'personality' => $info['personality'],
+        'keywords' => $info['keywords'],
+        'rarity' => $rarity,
+        'date' => $recordDate,
+    ]
 ]);
 
 ?>

@@ -8,6 +8,9 @@ import ExchangePage from './components/ExchangePage.jsx';
 import MyPage from './components/MyPage.jsx';
 import LoginForm from './components/LoginForm.jsx';
 import SignupForm from './components/SignupForm.jsx';
+import BirthScreen from './components/BirthScreen.jsx';
+import { useAppData } from './state/AppData.jsx';
+import { toDateKey } from './data/myCharacters.js';
 
 
 export default function App() {
@@ -15,8 +18,16 @@ export default function App() {
   const [tab, setTab] = useState('calendar');
   const [writeDate, setWriteDate] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [generatedImage, setGeneratedImage] = useState(null);
   const [generating, setGenerating] = useState(false);
+  // 방금 태어난 캐릭터: { image, character, photos[] } → 탄생 화면
+  const [birth, setBirth] = useState(null);
+  const [dexOpenId, setDexOpenId] = useState(null); // 탄생 화면 '도감 보기' → 도감에서 바로 상세 열기
+  const { characters, loadCharacters, clearCharacters } = useAppData();
+
+  // 로그인 상태가 되면 내 캐릭터 목록을 불러온다
+  useEffect(() => {
+    if (screen === 'app') loadCharacters();
+  }, [screen, loadCharacters]);
 
   useEffect(() => {
     async function checkSession() {
@@ -44,10 +55,25 @@ export default function App() {
 
   const [exchangeInit, setExchangeInit] = useState(null); // 다른 탭에서 교환 화면으로 바로 진입할 때
 
-  const openWrite = (date) => setWriteDate(date ?? new Date());
+  // 기록하기: 미래 날짜와 이미 캐릭터가 있는 날짜는 막는다 (하루 1개)
+  const openWrite = (date) => {
+    const target = date ?? new Date();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (target > today && toDateKey(target) !== toDateKey(today)) {
+      alert('미래 날짜에는 기록할 수 없어요.');
+      return;
+    }
+    if (characters.some((c) => c.date === toDateKey(target))) {
+      alert('이 날짜에는 이미 캐릭터가 있어요. 하루에 하나만 만들 수 있어요.');
+      return;
+    }
+    setWriteDate(target);
+  };
 
   const changeTab = (next) => {
     setExchangeInit(null);
+    setDexOpenId(null);
     setTab(next);
   };
 
@@ -57,8 +83,16 @@ export default function App() {
     setTab('exchange');
   };
 
+  // 탄생 화면 닫기 (미리보기용 사진 URL 해제)
+  const closeBirth = () => {
+    birth?.photos.forEach((url) => URL.revokeObjectURL(url));
+    setBirth(null);
+  };
+
   const logout = () => {
     setWriteDate(null);
+    closeBirth();
+    clearCharacters();
     setTab('calendar');
     setScreen('title');
   };
@@ -96,21 +130,24 @@ export default function App() {
     <div className="stage">
       <div className="phone">
         <div className="phone-body">
-          {generatedImage ? (
-            <div className="character-result">
-              <h2>나만의 캐릭터</h2>
-              <img
-                src={generatedImage}
-                alt="AI가 생성한 캐릭터"
-                style={{ width: '100%', maxWidth: '320px' }}
-              />
-              <button onClick={() => setGeneratedImage(null)}>
-                캘린더로 돌아가기
-              </button>
-            </div>
+          {birth ? (
+            <BirthScreen
+              image={birth.image}
+              character={birth.character}
+              photos={birth.photos}
+              // 획득하기: 캘린더로 (그 날짜 방에 캐릭터가 들어가 있음)
+              onAcquire={() => { closeBirth(); changeTab('calendar'); }}
+              onOpenDex={() => {
+                const id = birth.character?.id ?? null;
+                closeBirth();
+                changeTab('dex');
+                setDexOpenId(id);
+              }}
+            />
           ) : writeDate ? (
             <WritePage
               date={writeDate}
+              submitting={generating}
               onBack={() => setWriteDate(null)}
               onSubmit={async (record) => {
                 if (generating) return;
@@ -155,8 +192,13 @@ export default function App() {
                     );
                   }
 
-                  setGeneratedImage(`data:image/png;base64,${data.image}`);
+                  setBirth({
+                    image: `data:image/png;base64,${data.image}`,
+                    character: data.character ?? null,
+                    photos: record.photos.map((photo) => URL.createObjectURL(photo)),
+                  });
                   setWriteDate(null);
+                  loadCharacters(); // 도감·캘린더에 바로 반영
                 } catch (error) {
                   alert(error.message || '캐릭터 생성 중 오류가 발생했습니다.');
                 } finally {
@@ -167,7 +209,7 @@ export default function App() {
           ) : tab === 'calendar' ? (
             <CalendarPage onWrite={openWrite} />
           ) : tab === 'dex' ? (
-            <DexPage />
+            <DexPage key={dexOpenId ?? 'list'} openId={dexOpenId} />
           ) : tab === 'exchange' ? (
             <ExchangePage initial={exchangeInit} />
           ) : (
@@ -178,7 +220,7 @@ export default function App() {
             />
           )}
         </div>
-        {!writeDate && (
+        {!writeDate && !birth && (
           <TabBar
             tab={tab}
             onChange={changeTab}

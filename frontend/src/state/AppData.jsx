@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 import { INITIAL_HISTORY, INITIAL_OWNED, INITIAL_RECEIVED } from '../data/dex.js';
 
 const AppDataContext = createContext(null);
@@ -17,6 +17,28 @@ export function AppDataProvider({ children }) {
   const [sent, setSent] = useState([]);
   const [received, setReceived] = useState(INITIAL_RECEIVED);
   const [history, setHistory] = useState(INITIAL_HISTORY);
+
+  // 내가 만든 캐릭터 (서버 DB). 도감·캘린더가 함께 사용한다.
+  // { id, image, name, nameEn, description, personality, keywords[], rarity, note, date: 'YYYY-MM-DD', photos[] }
+  const [characters, setCharacters] = useState([]);
+  const [charactersLoaded, setCharactersLoaded] = useState(false);
+
+  const loadCharacters = useCallback(async () => {
+    try {
+      const response = await fetch('/characters.php', { credentials: 'include' });
+      const data = await response.json();
+      if (response.ok && data.success) setCharacters(data.characters);
+    } catch (error) {
+      console.error('캐릭터 목록을 불러오지 못했어요.', error);
+    } finally {
+      setCharactersLoaded(true);
+    }
+  }, []);
+
+  const clearCharacters = useCallback(() => {
+    setCharacters([]);
+    setCharactersLoaded(false);
+  }, []);
 
   const toggleWish = (id) =>
     setWishlist((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
@@ -43,6 +65,9 @@ export function AppDataProvider({ children }) {
     ]);
   };
 
-  const value = { owned, wishlist, sent, received, history, toggleWish, sendRequest, answerRequest };
+  const value = {
+    owned, wishlist, sent, received, history, toggleWish, sendRequest, answerRequest,
+    characters, charactersLoaded, loadCharacters, clearCharacters,
+  };
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }
