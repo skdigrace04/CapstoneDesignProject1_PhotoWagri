@@ -60,6 +60,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; opacity: .5; flex: 1; }
 .tab.active { opacity: 1; font-weight: 700; }
+.tabbar.locked .tab, .tabbar.locked .tab-center { opacity: .3; cursor: default; } /* 캐릭터 생성 중 */
 .tab-icon { font-size: 20px; }
 .tab-center {
   width: 64px; height: 64px; border-radius: 50%; margin-top: -26px; flex-shrink: 0;

@@ -21,7 +21,7 @@ function pickRarity(): int {
 // AI 호출이 실패해도 캐릭터 저장은 계속되도록 쓰는 기본값
 function defaultCharacterInfo(): array {
     return [
-        'name' => '이름 없는 친구',
+        'name' => '챠카몬',
         'name_en' => 'FRIEND',
         'description' => '오늘의 순간에서 태어난 작은 친구',
         'personality' => '수줍고 다정한',

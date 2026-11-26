@@ -71,10 +71,17 @@ export default function App() {
     setWriteDate(target);
   };
 
+  // 아래 탭 누르기: 캐릭터 생성 중이 아니면 어느 화면에서든 바로 그 탭의 첫 화면으로
+  // (기록하기·탄생 화면은 닫고, 같은 탭을 다시 눌러도 상세 등 하위 화면에서 첫 화면으로)
+  const [tabKey, setTabKey] = useState(0);
   const changeTab = (next) => {
+    if (generating) return;
+    setWriteDate(null);
+    closeBirth();
     setExchangeInit(null);
     setDexOpenId(null);
     setTab(next);
+    setTabKey((k) => k + 1);
   };
 
   // 마이 > 보유자 목록 > 교환 제안 → 교환03(요청 작성)으로 이동
@@ -207,26 +214,33 @@ export default function App() {
               }}
             />
           ) : tab === 'calendar' ? (
-            <CalendarPage onWrite={openWrite} />
+            <CalendarPage key={`cal-${tabKey}`} onWrite={openWrite} />
           ) : tab === 'dex' ? (
-            <DexPage key={dexOpenId ?? 'list'} openId={dexOpenId} />
+            <DexPage key={`dex-${tabKey}-${dexOpenId ?? ''}`} openId={dexOpenId} />
           ) : tab === 'exchange' ? (
-            <ExchangePage initial={exchangeInit} />
+            <ExchangePage key={`ex-${tabKey}`} initial={exchangeInit} />
           ) : (
             <MyPage
+              key={`my-${tabKey}`}
               onGoCalendar={() => changeTab('calendar')}
               onProposeExchange={proposeExchange}
               onLogout={logout}
             />
           )}
         </div>
+        {/* 아래 바: 기록하기·탄생 화면(시안이 바 없는 전체 화면)에서는 숨김. 캐릭터 생성 중에는 잠금 */}
         {!writeDate && !birth && (
           <TabBar
             tab={tab}
+            disabled={generating}
             onChange={changeTab}
-            onWrite={() => openWrite()}
-            />
-          )}
+            onWrite={() => {
+              if (generating) return;
+              closeBirth();
+              openWrite();
+            }}
+          />
+        )}
       </div>
     </div>
   );
