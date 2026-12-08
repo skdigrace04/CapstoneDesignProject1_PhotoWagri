@@ -111,6 +111,7 @@ export default function App() {
           ) : writeDate ? (
             <WritePage
               date={writeDate}
+              generating={generating}
               onBack={() => setWriteDate(null)}
               onSubmit={async (record) => {
                 if (generating) return;
