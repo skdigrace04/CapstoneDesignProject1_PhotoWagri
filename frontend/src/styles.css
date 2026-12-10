@@ -133,7 +133,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 /* 터치 모션 (임시: 깡충). 끝나면 기본 모션으로 돌아감. 나중에 GIF 특수 모션으로 교체 */
 .room-char.tap { animation: room-hop 2.98s ease-in-out; }
 /* 터치한 칸은 옆 칸들 위로 올려서, 커진 캐릭터가 가려지지 않게 */
-.cell:has(.room-char.tap) { z-index: 2; }
+.cell:has(.room-char.tap) { z-index: 10; } /* 누른 캐릭터는 다른 칸 캐릭터(z-index 2)보다 항상 앞 */
 /* 맨 왼쪽(일)·맨 오른쪽(토) 칸은 화면 밖으로 잘리지 않게 안쪽으로 커지도록 */
 .cell:nth-child(7n + 1) .room-char.tap { transform-origin: 20% 95%; }
 .cell:nth-child(7n) .room-char.tap { transform-origin: 80% 95%; }
