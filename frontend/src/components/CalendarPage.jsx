@@ -4,15 +4,16 @@ import { dateKey } from '../data/records.js';
 import { byDate, inMonth } from '../data/myCharacters.js';
 import { useAppData } from '../state/AppData.jsx';
 import useIdleMotion from '../hooks/useIdleMotion.js';
+import RoomScene from './RoomScene.jsx';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
-// 움직이는 캐릭터 이미지: 평소엔 숨쉬기/살랑살랑을 무작위로 번갈아, playing 이면 터치 모션
-function MovingChar({ character, className, playing = false, onPlayEnd }) {
+// 날짜 칸(캐릭터의 방) 안의 캐릭터: 평소엔 숨쉬기/살랑살랑을 무작위로 번갈아, playing 이면 터치 모션(통통)
+function MovingChar({ character, playing = false, onPlayEnd }) {
   const idle = useIdleMotion();
   return (
     <img
-      className={`${className} ${playing ? 'tap' : idle.className}`}
+      className={`room-char ${playing ? 'tap' : idle.className}`}
       style={playing ? undefined : idle.style}
       src={character.image}
       alt={character.name}
@@ -33,11 +34,15 @@ export default function CalendarPage({ onWrite }) {
   const [tapped, setTapped] = useState(null); // 방금 터치한 캐릭터 id (터치 모션 재생 중)
 
   const theme = getTheme(month);
-  // 날짜 → 캐릭터. 날짜 칸 = 그 캐릭터의 방
-  const records = useMemo(() => byDate(inMonth(characters, year, month)), [characters, year, month]);
+  // 이 달의 내 캐릭터 (날짜순) / 날짜 → 캐릭터. 날짜 칸 = 그 캐릭터의 방
+  const monthChars = useMemo(
+    () => inMonth(characters, year, month).sort((a, b) => (a.date < b.date ? -1 : 1)),
+    [characters, year, month],
+  );
+  const records = useMemo(() => byDate(monthChars), [monthChars]);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDay = new Date(year, month, 1).getDay();
-  const collected = Object.keys(records).length;
+  const collected = monthChars.length;
 
   const isToday = (d) => year === now.getFullYear() && month === now.getMonth() && d === now.getDate();
 
@@ -59,96 +64,112 @@ export default function CalendarPage({ onWrite }) {
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
   while (cells.length % 7) cells.push(null);
 
-  const sortedRecords = Object.entries(records).sort(([a], [b]) => (a < b ? -1 : 1));
+  const themeVars = {
+    '--bg': theme.bg,
+    '--paper': theme.paper,
+    '--line': theme.line,
+    '--title': theme.title,
+    '--faint': theme.faint,
+    '--today': theme.today,
+  };
 
-  return (
-    <div
-      className="calendar-page"
-      style={{
-        '--bg': theme.bg,
-        '--paper': theme.paper,
-        '--line': theme.line,
-        '--title': theme.title,
-        '--faint': theme.faint,
-        '--today': theme.today,
-      }}
-    >
-      <section className="hero">
-        {theme.top.map((e, i) => (
-          <span key={i} className={`deco deco-${i}`}>{e}</span>
-        ))}
-        <p className="hero-text">{theme.concept}</p>
+  // 하단 바: 캘린더/모아보기 토글 + 이 달의 차카몬 진행도 (두 화면 공통)
+  const viewBar = (
+    <div className="view-bar">
+      {/* 선택된 쪽으로 knob이 이동 */}
+      <div className={`view-toggle is-${view}`} role="tablist" aria-label="보기 방식">
+        <span className="view-toggle-knob" aria-hidden="true" />
         <button
-          className="view-toggle"
-          onClick={() => setView(view === 'calendar' ? 'gather' : 'calendar')}
+          type="button"
+          role="tab"
+          aria-selected={view === 'calendar'}
+          className={view === 'calendar' ? 'active' : ''}
+          onClick={() => setView('calendar')}
         >
-          {view === 'calendar' ? '모아보기' : '캘린더'}
+          캘린더
         </button>
-        <h1 className="month-title">{theme.name}</h1>
-      </section>
-
-      {view === 'calendar' ? (
-        <>
-          <div className="weekdays">
-            {WEEKDAYS.map((w, i) => <span key={i}>{w}</span>)}
-          </div>
-          {/* 달력 영역은 항상 6주 높이만큼 자리를 잡음 → 5주인 달도 아래 차카몬/월 이동 위치 고정 */}
-          <div className="calendar-area">
-          <div className="grid">
-            {cells.map((d, i) => {
-              const rec = d && records[dateKey(year, month, d)];
-              return (
-                <button
-                  key={i}
-                  className={`cell ${d ? '' : 'blank'} ${d && isToday(d) ? 'today' : ''}`}
-                  disabled={!d}
-                  onClick={() => d && selectDay(d)}
-                >
-                  {d && <span className="num">{d}</span>}
-                  {rec && (
-                    <span className="room">
-                      <MovingChar
-                        character={rec}
-                        className="room-char"
-                        playing={tapped === rec.id}
-                        onPlayEnd={() => setTapped(null)}
-                      />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          </div>
-        </>
-      ) : (
-        <div className="gather">
-          {sortedRecords.length === 0 && <p className="gather-empty">이 달에는 아직 차카몬이 없어요</p>}
-          {/* 지금은 목록만. 2단계에서 방 안을 돌아다니는 모아보기로 바뀜 */}
-          {sortedRecords.map(([key, rec]) => (
-            <div key={key} className="gather-card">
-              <MovingChar character={rec} className="gather-img" />
-              <span className="gather-name">{rec.name}</span>
-              <span className="gather-date">{Number(key.slice(8))}일</span>
-            </div>
-          ))}
-        </div>
-      )}
-
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'gather'}
+          className={view === 'gather' ? 'active' : ''}
+          onClick={() => setView('gather')}
+        >
+          모아보기
+        </button>
+      </div>
       <div className="progress-box">
         <span>이 달의 차카몬</span>
         <span className="count">{collected} / {daysInMonth}</span>
         <div className="bar"><div style={{ width: `${(collected / daysInMonth) * 100}%` }} /></div>
       </div>
+    </div>
+  );
 
-      <div className="month-nav">
-        <button onClick={() => moveMonth(-12)} aria-label="이전 해">«</button>
-        <button onClick={() => moveMonth(-1)} aria-label="이전 달">‹</button>
-        <strong>{month + 1}</strong>
-        <button onClick={() => moveMonth(1)} aria-label="다음 달">›</button>
-        <button onClick={() => moveMonth(12)} aria-label="다음 해">»</button>
-        <span className="year">{year}</span>
+  // 모아보기: 월별 방 그림 안에 이 달의 차카몬이 놓임 (터치하면 통통)
+  if (view === 'gather') {
+    return (
+      <div className="calendar-page is-gather" style={themeVars}>
+        <div className="gather-room">
+          <RoomScene month={month} decos={theme.top} characters={monthChars} />
+          <div className="room-head">
+            <p className="month-year">{year}</p>
+            <div className="month-head">
+              <button type="button" className="month-arrow" onClick={() => moveMonth(-1)} aria-label="이전 달">‹</button>
+              <h1 className="room-title">{theme.name}</h1>
+              <button type="button" className="month-arrow" onClick={() => moveMonth(1)} aria-label="다음 달">›</button>
+            </div>
+          </div>
+          {monthChars.length === 0 && <p className="gather-empty">이 달에는 아직 차카몬이 없어요</p>}
+        </div>
+        {viewBar}
       </div>
+    );
+  }
+
+  return (
+    <div className="calendar-page" style={themeVars}>
+      <section className="hero">
+        {theme.top.map((e, i) => (
+          <span key={i} className={`deco deco-${i}`}>{e}</span>
+        ))}
+        <p className="hero-text">{theme.concept}</p>
+        <p className="month-year">{year}</p>
+        <div className="month-head">
+          <button type="button" className="month-arrow" onClick={() => moveMonth(-1)} aria-label="이전 달">‹</button>
+          <h1 className="month-title">{theme.name}</h1>
+          <button type="button" className="month-arrow" onClick={() => moveMonth(1)} aria-label="다음 달">›</button>
+        </div>
+      </section>
+
+      <div className="weekdays">
+        {WEEKDAYS.map((w, i) => <span key={i}>{w}</span>)}
+      </div>
+      {/* 달력 영역은 항상 6주 높이만큼 자리를 잡음 → 5주인 달도 아래 차카몬/월 이동 위치 고정 */}
+      <div className="calendar-area">
+        <div className="grid">
+          {cells.map((d, i) => {
+            const rec = d && records[dateKey(year, month, d)];
+            return (
+              <button
+                key={i}
+                className={`cell ${d ? '' : 'blank'} ${d && isToday(d) ? 'today' : ''}`}
+                disabled={!d}
+                onClick={() => d && selectDay(d)}
+              >
+                {d && <span className="num">{d}</span>}
+                {rec && (
+                  <span className="room">
+                    <MovingChar character={rec} playing={tapped === rec.id} onPlayEnd={() => setTapped(null)} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {viewBar}
 
       <div className="bottom-deco">
         {theme.bottom.map((e, i) => <span key={i}>{e}</span>)}

@@ -105,7 +105,7 @@ export default function WritePage({ date, onBack, onSubmit, submitting = false }
         <section className="rec-moment">
           <div className="rec-photo-head">
             <h3 className="rec-label">오늘의 순간</h3>
-            <p className="rec-help">사진을 1~3장 골라주세요. 사진 속 순간에서 챠카몬이 태어나요.</p>
+            <p className="rec-help">사진으로 오늘을 남겨보세요. 사진 속 순간에서 챠카몬이 태어나요. (최대 3장)</p>
           </div>
           <div className="rec-slots">
             {slots.map((photo, i) =>
@@ -137,7 +137,7 @@ export default function WritePage({ date, onBack, onSubmit, submitting = false }
               id="note"
               value={note}
               maxLength={MAX_NOTE}
-              placeholder={'오늘 있었던 일이나 기분을\n자유롭게 적어 주세요.'}
+              placeholder="오늘 있었던 일이나 기억하고 싶은 감정을 자유롭게 적어주세요."
               onChange={(e) => setNote(e.target.value)}
             />
             <span className="rec-count">{note.length} / {MAX_NOTE}</span>
@@ -148,7 +148,7 @@ export default function WritePage({ date, onBack, onSubmit, submitting = false }
       {/* 하단 만들기 영역 */}
       <footer className="rec-footer">
         <p className="rec-guide">
-          {submitting ? '챠카몬이 태어나는 중이에요. 잠시만 기다려 주세요!' : '사진을 올리면 오늘의 챠카몬이 태어나요'}
+          {submitting ? '챠카몬이 태어나는 중이에요. 잠시만 기다려 주세요!' : '오늘의 기록으로 나만의 챠카몬이 탄생해요!'}
         </p>
         <button className={`rec-make ${ready ? 'on' : ''}`} onClick={submit} disabled={!ready}>
           {submitting ? '만드는 중...' : '챠카몬 만들기'}
