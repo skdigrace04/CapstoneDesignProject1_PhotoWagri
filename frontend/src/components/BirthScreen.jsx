@@ -51,9 +51,11 @@ export default function BirthScreen({ image, character, photos = [], onAcquire, 
           </div>
           <span className="birth-glow" />
           <span className="birth-shadow" />
-          <svg className="birth-joy" viewBox="0 0 294 69" aria-hidden="true">
-            <path d="M3 6 Q147 120 291 6" />
-          </svg>
+          {/* 뿅! 등장 순간 뒤에서 퍼지는 빛 고리 + 사방으로 터지는 빛줄기 */}
+          <span className="birth-burst" />
+          <span className="birth-rays">
+            {Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--a': `${i * 36}deg` }} />)}
+          </span>
           <div className="birth-char">
             <img src={image} alt={character?.name ?? '새로운 챠카몬'} />
           </div>

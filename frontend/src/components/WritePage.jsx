@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import wagri from '../assets/wagri.png';
 
 // 오늘 기록하기 (피그마 '오늘 기록하기' 390×844 기준)
 // 순서: 노트 카드(날짜·질문) → 오늘의 순간(사진, 왼쪽부터 채움) → 오늘의 한마디(글) → 하단 만들기 버튼
 
 const MAX_PHOTOS = 3;
-const MAX_NOTE = 100;
+const MAX_NOTE = 500; // DB note 칸도 500자
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -21,16 +22,6 @@ const ImagePlus = () => (
   </svg>
 );
 
-// 웃는 얼굴 장식 (시안의 이미지 자리 — 실제 이미지를 주시면 교체)
-const SmileFace = () => (
-  <svg className="rec-face" viewBox="0 0 58 58" aria-hidden="true">
-    <circle cx="29" cy="29" r="25" fill="#F2C391" stroke="#705B4C" strokeWidth="2.2" />
-    <path d="M18 26q3-4 6 0M34 26q3-4 6 0" fill="none" stroke="#63513D" strokeWidth="2.4" strokeLinecap="round" />
-    <path d="M21 33q8 9 16 0" fill="#63513D" stroke="#63513D" strokeWidth="2" strokeLinejoin="round" />
-    <ellipse cx="15" cy="33" rx="4" ry="2.4" fill="#DB936E" opacity=".7" />
-    <ellipse cx="43" cy="33" rx="4" ry="2.4" fill="#DB936E" opacity=".7" />
-  </svg>
-);
 
 export default function WritePage({ date, onBack, onSubmit, submitting = false }) {
   const [note, setNote] = useState('');
@@ -97,7 +88,7 @@ export default function WritePage({ date, onBack, onSubmit, submitting = false }
               <path vectorEffect="non-scaling-stroke" d="M12 2.5C70 1 180 1.5 240 2.5C248 3 251.5 8 251.5 16V30C251.5 38 248 42 240 42.5H222L230 50L210 42.5C150 43.5 70 43 12 42.5C5 42 2.5 37 2.5 30V15C2.5 7 5 3 12 2.5Z" />
             </svg>
             <p className="rec-question">오늘은 어떤 하루였나요?</p>
-            <SmileFace />
+            <img className="rec-face" src={wagri} alt="" draggable={false} />
           </div>
         </section>
 
@@ -105,7 +96,7 @@ export default function WritePage({ date, onBack, onSubmit, submitting = false }
         <section className="rec-moment">
           <div className="rec-photo-head">
             <h3 className="rec-label">오늘의 순간</h3>
-            <p className="rec-help">사진으로 오늘을 남겨보세요. 사진 속 순간에서 챠카몬이 태어나요. (최대 3장)</p>
+            <p className="rec-help">사진으로 오늘을 남겨보세요. 사진 속 순간에서 챠카몬이 태어나요.<br />(최대 3장)</p>
           </div>
           <div className="rec-slots">
             {slots.map((photo, i) =>
@@ -137,8 +128,8 @@ export default function WritePage({ date, onBack, onSubmit, submitting = false }
               id="note"
               value={note}
               maxLength={MAX_NOTE}
-              placeholder="오늘 있었던 일이나 기억하고 싶은 감정을 자유롭게 적어주세요."
-              onChange={(e) => setNote(e.target.value)}
+              placeholder={'오늘 있었던 일이나 기억하고 싶은 감정을 자유롭게\n적어주세요.'}
+              onChange={(e) => setNote(e.target.value.slice(0, MAX_NOTE))}
             />
             <span className="rec-count">{note.length} / {MAX_NOTE}</span>
           </div>

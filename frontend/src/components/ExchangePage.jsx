@@ -34,7 +34,7 @@ export default function ExchangePage({ initial }) {
             보낸 요청 {sent.length > 0 && <b>{sent.length}</b>}
           </button>
         </div>
-        <p className="write-label">인기 · 친구들의 차카몬</p>
+        <p className="write-label">인기 · 친구들의 챠카몬</p>
         <div className="row-list">
           {holdings.length === 0 && <p className="empty-note">검색 결과가 없어요</p>}
           {holdings.map((h) => {

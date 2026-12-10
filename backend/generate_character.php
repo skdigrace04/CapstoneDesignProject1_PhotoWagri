@@ -23,6 +23,7 @@ session_start();
 
 require_once __DIR__ . '/dbconn.php';
 require_once __DIR__ . '/character_info.php';
+require_once __DIR__ . '/motion_generator.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -248,7 +249,10 @@ foreach ($referenceImages as $reference) {
 }
 
 // 사용자 메모
+// 오늘의 한마디: 저장은 500자까지
 $note = trim($_POST['note'] ?? '');
+preg_match_all('/./us', $note, $noteChars);
+$note = implode('', array_slice($noteChars[0], 0, 500));
 
 // 기존 프롬프트 유지
 $prompt = "Transform the subject of the user-provided photo(s) into exactly one cute, collectible fantasy creature character for a cozy collection game.
@@ -330,13 +334,7 @@ Images 1 and 2 define the character's design and proportions. Image 3 defines th
 
 The final result must look like a cohesive 2D game character illustration with a clean, consistent outline, rather than a 3D-rendered character.";
 
-// 메모가 있으면 프롬프트에 추가
-if ($note !== '') {
-    preg_match_all('/./us', $note, $matches);
-    $note = implode('', array_slice($matches[0], 0, 100));
-
-    $prompt .= "\nOptional inspiration from the user's note: " . $note;
-}
+// 오늘의 한마디(글)는 저장만 하고 캐릭터 생성에는 참고하지 않음 (사진만으로 생성)
 
 // Multipart 데이터 생성
 $boundary = '--------------------------' . bin2hex(random_bytes(16));
@@ -457,7 +455,7 @@ if ($characterData === false) {
 }
 
 // 도감용 캐릭터 정보 (이름·소개 등은 AI, 희귀도는 확률). AI 실패 시 기본값으로 계속 진행
-$info = generateCharacterInfo($apiKey, $characterData, $note);
+$info = generateCharacterInfo($apiKey, $characterData); // 글은 참고하지 않음
 $rarity = pickRarity();
 $keywordsJson = json_encode($info['keywords'], JSON_UNESCAPED_UNICODE);
 
@@ -638,6 +636,13 @@ try {
         'success' => false,
         'message' => '캐릭터 저장 실패: ' . $e->getMessage()
     ]);
+}
+
+// 모션 4개(hi, jump, sit, walk) 만들기를 백그라운드로 시작 (기다리지 않음, 실패해도 캐릭터 생성은 성공)
+try {
+    queueMissingMotions($connect, $recordId);
+} catch (Throwable $e) {
+    error_log('Motion start failed: ' . $e->getMessage());
 }
 
 // 생성 결과 반환

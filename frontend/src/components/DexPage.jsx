@@ -9,7 +9,6 @@ import CharacterDetail from './CharacterDetail.jsx';
 // 나중에 추가 예정: 관심 캐릭터 모아보기, 정렬(날짜 / 이름 / 희귀도) → data/myCharacters.js 의 sortCharacters 사용
 
 const MONTH_RANGE = 24; // 날짜 선택에 보여줄 최근 개월 수
-const MIN_SLOTS = 9; // 빈 폴라로이드를 포함해 최소 3줄은 채운다
 const ALL = 'all';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -68,7 +67,7 @@ export default function DexPage({ openId = null }) {
   const selected = monthOptions.find((o) => o.value === monthValue);
   const daysInMonth = selected ? new Date(selected.year, selected.month + 1, 0).getDate() : null;
 
-  // 이 달(또는 전체 기간)에 만난 차카몬, 날짜순
+  // 이 달(또는 전체 기간)에 만난 챠카몬, 날짜순
   const items = useMemo(() => {
     if (kind === 'trade') return [];
     const list = selected ? inMonth(characters, selected.year, selected.month) : characters;
@@ -81,8 +80,6 @@ export default function DexPage({ openId = null }) {
       return <CharacterDetail character={character} collected record={toRecord(character)} onBack={pop} />;
     }
   }
-
-  const emptyCount = Math.max(MIN_SLOTS, Math.ceil(items.length / 3) * 3) - items.length;
 
   return (
     <div className="dex-book">
@@ -120,6 +117,12 @@ export default function DexPage({ openId = null }) {
           <span className="dex-count">{selected ? `${items.length}/${daysInMonth}` : `${items.length}마리`}</span>
         </div>
 
+        {/* 있는 캐릭터만 보여줌 (빈 칸 없음). 하나도 없으면 안내 */}
+        {items.length === 0 && (
+          <p className="dex-empty">
+            {kind === 'trade' ? '아직 교환으로 만난 챠카몬이 없어요' : selected ? '이 달에는 아직 챠카몬이 없어요' : '아직 만난 챠카몬이 없어요'}
+          </p>
+        )}
         <div className="dex-list">
           {items.map((c) => {
             const d = parseDateKey(c.date);
@@ -139,12 +142,6 @@ export default function DexPage({ openId = null }) {
               </button>
             );
           })}
-          {Array.from({ length: emptyCount }, (_, i) => (
-            <div key={`empty-${i}`} className="polaroid is-empty" aria-hidden="true">
-              <span className="polaroid-photo" />
-              <span className="polaroid-caption" />
-            </div>
-          ))}
         </div>
       </div>
     </div>

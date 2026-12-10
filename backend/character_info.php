@@ -39,7 +39,8 @@ function cutText(string $text, int $max): string {
  * 캐릭터 PNG 를 보고 정보를 생성한다.
  * 실패하면 기본값을 돌려주고 error_log 에 남긴다 (예외를 던지지 않음).
  */
-function generateCharacterInfo(string $apiKey, string $imageData, string $note = '', string $mimeType = 'image/png'): array {
+// 캐릭터 이미지만 보고 만든다 (사용자의 글은 참고하지 않음)
+function generateCharacterInfo(string $apiKey, string $imageData, string $mimeType = 'image/png'): array {
     $instruction = "이 이미지는 사용자의 하루 사진으로 만든 귀여운 2D 판타지 생물 캐릭터입니다.\n"
         . "캐릭터 도감에 들어갈 정보를 한국어로 만들어 주세요.\n"
         . "- name: 캐릭터의 생김새나 특징이 드러나는 귀여운 한글 이름, 2~6글자, 띄어쓰기 없이 (예: 별밤냥, 새싹멍, 구름토끼)\n"
@@ -47,10 +48,6 @@ function generateCharacterInfo(string $apiKey, string $imageData, string $note =
         . "- description: 생김새를 담은 한 문장 소개, 40자 이내, '~하는 ~' 같은 명사형으로 끝내기 (예: 머리에 새싹이 자라는 포근한 강아지)\n"
         . "- personality: 성격을 나타내는 짧은 표현, 15자 이내, '~한'으로 끝내기 (예: 느긋하고 다정한)\n"
         . "- keywords: 캐릭터와 어울리는 짧은 키워드 정확히 3개, 각 8자 이내 (예: 밤하늘, 별, 야식)";
-
-    if ($note !== '') {
-        $instruction .= "\n\n사용자가 남긴 오늘의 한마디(참고만 할 것): " . cutText($note, 100);
-    }
 
     $payload = [
         'model' => CHARACTER_INFO_MODEL,

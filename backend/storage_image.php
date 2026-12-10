@@ -18,8 +18,9 @@ if (!isset($_SESSION['userid'])) {
 
 $path = $_GET['path'] ?? '';
 
-// 형식 검사: characters/<파일> 또는 originals/<폴더>/<파일> 만 허용
-if (!preg_match('#^(characters/[A-Za-z0-9_-]+|originals/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+)\.(png|jpg|jpeg|webp|gif)$#', $path)) {
+// 형식 검사: characters/<파일>, originals/<폴더>/<파일>, motions/<번호>/<파일>.gif 만 허용
+if (!preg_match('#^(characters/[A-Za-z0-9_-]+|originals/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+)\.(png|jpg|jpeg|webp|gif)$#', $path)
+    && !preg_match('#^motions/[0-9]+/[A-Za-z0-9_-]+\.gif$#', $path)) {
     fail(400);
 }
 
@@ -28,10 +29,11 @@ $stmt = mysqli_prepare(
     $connect,
     'SELECT 1 FROM character_records r
      LEFT JOIN character_photos p ON p.record_id = r.record_id
-     WHERE r.userid = ? AND (r.character_image = ? OR p.photo_path = ?)
+     LEFT JOIN character_motions m ON m.record_id = r.record_id
+     WHERE r.userid = ? AND (r.character_image = ? OR p.photo_path = ? OR m.gif_path = ?)
      LIMIT 1'
 );
-mysqli_stmt_bind_param($stmt, 'sss', $_SESSION['userid'], $path, $path);
+mysqli_stmt_bind_param($stmt, 'ssss', $_SESSION['userid'], $path, $path, $path);
 mysqli_stmt_execute($stmt);
 mysqli_stmt_store_result($stmt);
 $owned = mysqli_stmt_num_rows($stmt) > 0;

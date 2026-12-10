@@ -12,6 +12,7 @@ export default defineConfig({
       '/generate_character.php': 'http://localhost:8000',
       '/characters.php': 'http://localhost:8000',
       '/storage_image.php': 'http://localhost:8000',
+      '/generate_motions.php': 'http://localhost:8000',
     },
   },
 });

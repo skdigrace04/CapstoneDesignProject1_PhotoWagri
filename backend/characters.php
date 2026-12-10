@@ -45,6 +45,8 @@ while ($row = mysqli_fetch_assoc($result)) {
         'note' => $row['note'] ?? '',
         'date' => $row['record_date'],
         'photos' => [],
+        // 모션: { hi: { status: running|done|failed, url }, ... } — 아직 시작 안 한 모션은 없음
+        'motions' => (object) [],
     ];
 }
 mysqli_stmt_close($stmt);
@@ -67,6 +69,28 @@ while ($row = mysqli_fetch_assoc($photoResult)) {
     }
 }
 mysqli_stmt_close($photoStmt);
+
+// 모션
+$motionStmt = mysqli_prepare(
+    $connect,
+    'SELECT m.record_id, m.motion, m.status, m.gif_path FROM character_motions m
+     JOIN character_records r ON r.record_id = m.record_id
+     WHERE r.userid = ?'
+);
+mysqli_stmt_bind_param($motionStmt, 's', $userid);
+mysqli_stmt_execute($motionStmt);
+$motionResult = mysqli_stmt_get_result($motionStmt);
+
+while ($row = mysqli_fetch_assoc($motionResult)) {
+    $id = (int) $row['record_id'];
+    if (isset($characters[$id])) {
+        $characters[$id]['motions']->{$row['motion']} = [
+            'status' => $row['status'],
+            'url' => $row['status'] === 'done' && $row['gif_path'] ? storageUrl($row['gif_path']) : null,
+        ];
+    }
+}
+mysqli_stmt_close($motionStmt);
 mysqli_close($connect);
 
 echo json_encode(['success' => true, 'characters' => array_values($characters)], JSON_UNESCAPED_UNICODE);
