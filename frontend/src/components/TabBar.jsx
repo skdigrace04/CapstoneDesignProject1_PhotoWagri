@@ -58,12 +58,14 @@ function Icon({ name }) {
   );
 }
 
-export default function TabBar({ tab, onChange, onWrite }) {
+// disabled: 캐릭터 생성 중에는 이동 막기
+export default function TabBar({ tab, onChange, onWrite, disabled = false }) {
   const render = (t) => (
     <button
       key={t.id}
       type="button"
       className={`tab ${tab === t.id ? 'active' : ''}`}
+      disabled={disabled}
       onClick={() => onChange(t.id)}
       aria-current={tab === t.id ? 'page' : undefined}
     >
@@ -72,9 +74,9 @@ export default function TabBar({ tab, onChange, onWrite }) {
     </button>
   );
   return (
-    <nav className="tabbar">
+    <nav className={`tabbar ${disabled ? 'locked' : ''}`}>
       {TABS.slice(0, 2).map(render)}
-      <button type="button" className="tab-center" onClick={onWrite} aria-label="기록하기">
+      <button type="button" className="tab-center" disabled={disabled} onClick={onWrite} aria-label="기록하기">
         <Icon name="camera" />
       </button>
       {TABS.slice(2).map(render)}

@@ -1,4 +1,5 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { noteMotionReadiness } from '../hooks/useCharacterMotion.js';
 import { INITIAL_HISTORY, INITIAL_OWNED, INITIAL_RECEIVED } from '../data/dex.js';
 
 const AppDataContext = createContext(null);
@@ -17,6 +18,41 @@ export function AppDataProvider({ children }) {
   const [sent, setSent] = useState([]);
   const [received, setReceived] = useState(INITIAL_RECEIVED);
   const [history, setHistory] = useState(INITIAL_HISTORY);
+
+  // 내가 만든 캐릭터 (서버 DB). 도감·캘린더가 함께 사용한다.
+  // { id, image, name, nameEn, description, personality, keywords[], rarity, note, date: 'YYYY-MM-DD', photos[] }
+  const [characters, setCharacters] = useState([]);
+  const [charactersLoaded, setCharactersLoaded] = useState(false);
+
+  const loadCharacters = useCallback(async () => {
+    try {
+      const response = await fetch('/characters.php', { credentials: 'include' });
+      const data = await response.json();
+      if (response.ok && data.success) {
+        setCharacters((prev) => {
+          noteMotionReadiness(prev, data.characters); // 모션이 0개 → 생기면 인사 예약
+          return data.characters;
+        });
+      }
+    } catch (error) {
+      console.error('캐릭터 목록을 불러오지 못했어요.', error);
+    } finally {
+      setCharactersLoaded(true);
+    }
+  }, []);
+
+  // 모션을 만드는 중인 캐릭터가 있으면 8초마다 목록을 다시 받아서, 완성되는 대로 화면에 반영
+  const motionsPending = characters.some((c) => Object.values(c.motions ?? {}).some((m) => m.status === 'running'));
+  useEffect(() => {
+    if (!motionsPending) return undefined;
+    const timer = setTimeout(loadCharacters, 8000);
+    return () => clearTimeout(timer);
+  }, [motionsPending, characters, loadCharacters]);
+
+  const clearCharacters = useCallback(() => {
+    setCharacters([]);
+    setCharactersLoaded(false);
+  }, []);
 
   const toggleWish = (id) =>
     setWishlist((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
@@ -43,6 +79,9 @@ export function AppDataProvider({ children }) {
     ]);
   };
 
-  const value = { owned, wishlist, sent, received, history, toggleWish, sendRequest, answerRequest };
+  const value = {
+    owned, wishlist, sent, received, history, toggleWish, sendRequest, answerRequest,
+    characters, charactersLoaded, loadCharacters, clearCharacters,
+  };
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }

@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
-import { getCharacter } from '../data/dex.js';
-import { getMonthRecords } from '../data/records.js';
 import { MONTH_THEMES } from '../data/themes.js';
+import { inMonth, sortCharacters, toRecord, parseDateKey } from '../data/myCharacters.js';
 import { useAppData } from '../state/AppData.jsx';
 import useViewStack from '../hooks/useViewStack.js';
 import CharacterDetail from './CharacterDetail.jsx';
 
+// 도감 (공책 디자인): 내가 만든 캐릭터를 월별로 폴라로이드에 모아 봄
+// 나중에 추가 예정: 관심 캐릭터 모아보기, 정렬(날짜 / 이름 / 희귀도) → data/myCharacters.js 의 sortCharacters 사용
+
 const MONTH_RANGE = 24; // 날짜 선택에 보여줄 최근 개월 수
-const MIN_SLOTS = 9; // 빈 폴라로이드를 포함해 최소 3줄은 채운다
+const ALL = 'all';
 
 const pad = (n) => String(n).padStart(2, '0');
 const monthName = (m) => {
@@ -35,9 +37,12 @@ function Rings() {
   );
 }
 
-export default function DexPage() {
-  const { history } = useAppData();
-  const { view, push, pop } = useViewStack();
+// openId: 처음부터 이 캐릭터의 상세를 열어 둠 (탄생 화면 '도감 보기')
+export default function DexPage({ openId = null }) {
+  const { characters } = useAppData();
+  const { view, push, pop } = useViewStack(
+    openId ? [{ name: 'main' }, { name: 'detail', id: openId }] : undefined
+  );
 
   const now = new Date();
   const monthOptions = useMemo(
@@ -49,45 +54,32 @@ export default function DexPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
-  const [monthValue, setMonthValue] = useState(monthOptions[0].value);
-  const [kind, setKind] = useState('all'); // all | record | trade
-  const { year, month } = monthOptions.find((o) => o.value === monthValue);
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  // 이 달에 만난 차카몬: 내 기록에서 태어난 것 + 교환으로 받은 것, 날짜순
+  // 처음 보여줄 달: 캐릭터가 있는 가장 최근 달 (없으면 이번 달)
+  const latest = useMemo(() => sortCharacters(characters, 'date').at(-1), [characters]);
+  const [picked, setPicked] = useState(null);
+  const latestValue = latest
+    ? `${parseDateKey(latest.date).getFullYear()}-${parseDateKey(latest.date).getMonth()}`
+    : monthOptions[0].value;
+  const monthValue = picked ?? (monthOptions.some((o) => o.value === latestValue) ? latestValue : monthOptions[0].value);
+  const [kind, setKind] = useState('all'); // all | record | trade (교환은 아직 백엔드 없음)
+
+  const selected = monthOptions.find((o) => o.value === monthValue);
+  const daysInMonth = selected ? new Date(selected.year, selected.month + 1, 0).getDate() : null;
+
+  // 이 달(또는 전체 기간)에 만난 챠카몬, 날짜순
   const items = useMemo(() => {
-    const fromRecords = Object.entries(getMonthRecords(year, month)).map(([key, rec]) => ({
-      key,
-      kind: 'record',
-      character: rec.character,
-      date: new Date(year, month, Number(key.slice(8))),
-      note: rec.note,
-    }));
-    const fromTrades = history
-      .filter((h) => h.kind === '교환 완료')
-      .map((h) => {
-        const [y, m, d] = h.date.split('.').map(Number);
-        return { h, date: new Date(y, m - 1, d) };
-      })
-      .filter(({ date }) => date.getFullYear() === year && date.getMonth() === month)
-      .map(({ h, date }) => ({
-        key: h.id,
-        kind: 'trade',
-        character: getCharacter(h.partnerChar),
-        date,
-        note: `${h.partner}님과 교환해서 만났어요`,
-      }));
-    return [...fromRecords, ...fromTrades]
-      .filter((it) => kind === 'all' || it.kind === kind)
-      .sort((a, b) => a.date - b.date);
-  }, [year, month, kind, history]);
+    if (kind === 'trade') return [];
+    const list = selected ? inMonth(characters, selected.year, selected.month) : characters;
+    return sortCharacters(list, 'date');
+  }, [characters, selected, kind]);
 
   if (view.name === 'detail') {
-    const { character, date, note } = view.item;
-    return <CharacterDetail character={character} collected record={{ date, note, photos: [] }} onBack={pop} />;
+    const character = characters.find((c) => c.id === view.id);
+    if (character) {
+      return <CharacterDetail character={character} collected record={toRecord(character)} onBack={pop} />;
+    }
   }
-
-  const emptyCount = Math.max(MIN_SLOTS, Math.ceil(items.length / 3) * 3) - items.length;
 
   return (
     <div className="dex-book">
@@ -103,7 +95,8 @@ export default function DexPage() {
         <div className="dex-filters">
           <label className="dex-select">
             <span className="sr-only">날짜</span>
-            <select value={monthValue} onChange={(e) => setMonthValue(e.target.value)}>
+            <select value={monthValue} onChange={(e) => setPicked(e.target.value)}>
+              <option value={ALL}>전체 기간</option>
               {monthOptions.map((o) => (
                 <option key={o.value} value={o.value}>{o.year}년 {o.month + 1}월</option>
               ))}
@@ -120,32 +113,35 @@ export default function DexPage() {
         </div>
 
         <div className="dex-month-row">
-          <h3>{year}, {monthName(month)}</h3>
-          <span className="dex-count">{items.length}/{daysInMonth}</span>
+          <h3>{selected ? `${selected.year}, ${monthName(selected.month)}` : 'All'}</h3>
+          <span className="dex-count">{selected ? `${items.length}/${daysInMonth}` : `${items.length}마리`}</span>
         </div>
 
+        {/* 있는 캐릭터만 보여줌 (빈 칸 없음). 하나도 없으면 안내 */}
+        {items.length === 0 && (
+          <p className="dex-empty">
+            {kind === 'trade' ? '아직 교환으로 만난 챠카몬이 없어요' : selected ? '이 달에는 아직 챠카몬이 없어요' : '아직 만난 챠카몬이 없어요'}
+          </p>
+        )}
         <div className="dex-list">
-          {items.map((it) => (
-            <button
-              key={it.key}
-              type="button"
-              className="polaroid"
-              onClick={() => push({ name: 'detail', item: it })}
-              aria-label={`${it.character.name} 상세 보기`}
-            >
-              <span className="polaroid-photo">{it.character.emoji}</span>
-              <span className="polaroid-caption">
-                <strong>{it.character.name}</strong>
-                <small>{pad(it.date.getMonth() + 1)}.{pad(it.date.getDate())}</small>
-              </span>
-            </button>
-          ))}
-          {Array.from({ length: emptyCount }, (_, i) => (
-            <div key={`empty-${i}`} className="polaroid is-empty" aria-hidden="true">
-              <span className="polaroid-photo" />
-              <span className="polaroid-caption" />
-            </div>
-          ))}
+          {items.map((c) => {
+            const d = parseDateKey(c.date);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                className="polaroid"
+                onClick={() => push({ name: 'detail', id: c.id })}
+                aria-label={`${c.name} 상세 보기`}
+              >
+                <span className="polaroid-photo"><img src={c.image} alt="" loading="lazy" draggable={false} /></span>
+                <span className="polaroid-caption">
+                  <strong>{c.name}</strong>
+                  <small>{pad(d.getMonth() + 1)}.{pad(d.getDate())}</small>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

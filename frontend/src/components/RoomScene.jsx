@@ -1,6 +1,10 @@
+import { useState } from 'react';
+import useCharacterMotion from '../hooks/useCharacterMotion.js';
+
 // 모아보기 화면의 월별 방 그림 (임시 일러스트).
 // 실제 일러스트가 생기면 이 컴포넌트를 이미지로 교체하면 된다.
-// 이 달에 모은 차카몬은 방 안의 자리(SLOTS)에 하나씩 놓인다.
+// 이 달에 모은 챠카몬은 방 안의 자리(SLOTS)에 하나씩 놓인다.
+// 챠카몬은 실제 캐릭터 이미지 + 기본 모션(숨쉬기/살랑살랑), 모션(GIF)이 있으면 몇 초마다 무작위 모션, 터치하면 통통 (상세페이지는 도감에서)
 
 // 월별 방 색 + 창밖 풍경(view)
 const ROOMS = [
@@ -24,7 +28,7 @@ const PARTICLES = [
   [300, 170], [322, 196], [212, 220], [276, 214], [244, 240], [306, 236], [228, 262], [290, 262],
 ];
 
-// 차카몬이 놓이는 자리 (아래쪽 토글 바에 가리지 않는 범위)
+// 챠카몬이 놓이는 자리 (아래쪽 토글 바에 가리지 않는 범위)
 const SLOTS = [
   [200, 560], [138, 578], [302, 518], [64, 392], [252, 596], [86, 604],
   [222, 288], [356, 318], [168, 532], [322, 596], [36, 560], [298, 288],
@@ -71,7 +75,44 @@ function WindowView({ room, id }) {
   );
 }
 
-export default function RoomScene({ month, decos = [], records = [], onSelect }) {
+const CHAR_SIZE = 78; // 방 그림 좌표 기준 캐릭터 크기 (자리 좌표 = 발 위치)
+
+// 방 안의 챠카몬 한 마리
+function RoomChara({ character, x, y }) {
+  const [playing, setPlaying] = useState(false);
+  const motion = useCharacterMotion(character, 'room', playing);
+  // 터치하면 진행 중이던 특수 모션을 멈추고, 통통은 항상 기본 자세로
+  const play = () => {
+    motion.stop();
+    setPlaying(true);
+  };
+  return (
+    <g
+      className={`room-chara ${playing ? 'is-playing' : ''}`}
+      role="button"
+      tabIndex={0}
+      aria-label={`${character.name}`}
+      onClick={play}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && play()}
+    >
+      <ellipse cx={x} cy={y + 2} rx="22" ry="5" fill="#000" opacity=".12" />
+      <image
+        className={`room-chara-img ${playing ? 'tap' : motion.idleClass}`}
+        style={playing ? undefined : motion.idleStyle}
+        href={playing ? motion.restSrc : motion.src}
+        x={x - CHAR_SIZE / 2}
+        y={y - CHAR_SIZE + 6}
+        width={CHAR_SIZE}
+        height={CHAR_SIZE}
+        onAnimationIteration={motion.onAnimationIteration}
+        onAnimationEnd={(e) => e.animationName === 'room-hop' && setPlaying(false)}
+      />
+    </g>
+  );
+}
+
+// characters: 이 달의 내 캐릭터 (날짜순)
+export default function RoomScene({ month, decos = [], characters = [] }) {
   const room = ROOMS[month];
   const id = `room-${month}`;
 
@@ -150,25 +191,11 @@ export default function RoomScene({ month, decos = [], records = [], onSelect })
       <ellipse cx="302" cy="558" rx="60" ry="40" fill={room.bean} />
       <ellipse cx="290" cy="544" rx="28" ry="12" fill="#fff" opacity=".25" />
 
-      {/* 이 달의 차카몬 */}
-      {records.map(([key, rec], i) => {
+      {/* 이 달의 챠카몬 */}
+      {characters.map((c, i) => {
         const [x, y] = SLOTS[i % SLOTS.length];
         const lap = Math.floor(i / SLOTS.length); // 자리가 모자라면 살짝 옆으로
-        const cx = x + lap * 18;
-        return (
-          <g
-            key={key}
-            className="room-chara"
-            role="button"
-            tabIndex={0}
-            aria-label={`${rec.character.name} 보기`}
-            onClick={() => onSelect(key, rec)}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(key, rec)}
-          >
-            <ellipse cx={cx} cy={y + 4} rx="15" ry="4" fill="#000" opacity=".12" />
-            <text x={cx} y={y} fontSize="32" textAnchor="middle">{rec.character.emoji}</text>
-          </g>
-        );
+        return <RoomChara key={c.id} character={c} x={x + lap * 18} y={y} />;
       })}
     </svg>
   );

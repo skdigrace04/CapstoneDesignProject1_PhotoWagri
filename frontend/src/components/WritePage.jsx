@@ -1,9 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
+import wagri from '../assets/wagri.png';
+
+// 오늘 기록하기 (피그마 '오늘 기록하기' 390×844 기준)
+// 순서: 노트 카드(날짜·질문) → 오늘의 순간(사진, 왼쪽부터 채움) → 오늘의 한마디(글) → 하단 만들기 버튼
 
 const MAX_PHOTOS = 3;
-const MAX_NOTE = 100;
+const MAX_NOTE = 500; // DB note 칸도 500자
 
-export default function WritePage({ date, onBack, onSubmit, generating = false }) {
+const pad = (n) => String(n).padStart(2, '0');
+
+const ArrowLeft = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>
+);
+
+const ImagePlus = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M16 5h6" /><path d="M19 2v6" />
+    <path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5" />
+    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+    <circle cx="9" cy="9" r="2" />
+  </svg>
+);
+
+
+export default function WritePage({ date, onBack, onSubmit, submitting = false }) {
   const [note, setNote] = useState('');
   const [photos, setPhotos] = useState([]); // { id, file, url }
   const [warning, setWarning] = useState('');
@@ -26,7 +46,8 @@ export default function WritePage({ date, onBack, onSubmit, generating = false }
       url: URL.createObjectURL(file),
     }));
     setPhotos([...photos, ...added]);
-    setWarning(files.length > room ? `사진은 최대 ${MAX_PHOTOS}장까지 선택할 수 있어요.` : '');
+    // 3장을 넘게 고르면 앞에서부터 남은 칸 수만큼만 넣는다
+    setWarning(files.length > room ? `사진은 최대 ${MAX_PHOTOS}장까지예요. 앞의 ${room}장만 넣었어요.` : '');
   };
 
   const removePhoto = (id) => {
@@ -36,99 +57,94 @@ export default function WritePage({ date, onBack, onSubmit, generating = false }
     setWarning('');
   };
 
+  const ready = photos.length > 0 && !submitting;
+
   const submit = () => {
-    if (photos.length === 0) {
-      setWarning('사진을 1장 이상 선택해주세요.'); // 플로우: 사진 추가 안내
-      return;
-    }
+    if (!ready) return;
     onSubmit({ date, note: note.trim(), photos: photos.map((p) => p.file) });
   };
 
   const slots = Array.from({ length: MAX_PHOTOS }, (_, i) => photos[i] ?? null);
-  const canSubmit = photos.length > 0 && !generating;
-  // 월·일을 항상 두 자리로 (예: 2026.11.02)
-  const dateText = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
 
   return (
-    <div className="write-page">
-      <header className="write-header">
-        <button type="button" className="write-back" onClick={onBack} aria-label="뒤로가기">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        <h2>오늘 기록하기</h2>
+    <div className="rec">
+      <header className="rec-header">
+        <button className="rec-back" onClick={onBack} aria-label="뒤로가기"><ArrowLeft /></button>
+        <h2 className="rec-title">오늘 기록하기</h2>
+        <span className="rec-header-space" />
       </header>
 
-      <div className="write-body">
-        {/* 날짜 + 말풍선 카드 (위에 마스킹테이프) */}
-        <section className="write-card">
-          <span className="write-tape" aria-hidden="true" />
-          <p className="write-card-date">
-            <span>{dateText}</span>
-          </p>
-          <div className="write-card-row">
-            <p className="write-bubble">오늘은 어떤 하루였나요?</p>
-            <svg className="write-face" viewBox="0 0 64 64" aria-hidden="true">
-              <path d="M32 6c14 0 25 11 25 25S46 56 32 56c-5 0-9-1-13-3l-9 5 3-9C9 44 7 38 7 31 7 17 18 6 32 6z" fill="#fffdf6" stroke="#4a3426" strokeWidth="2.6" strokeLinejoin="round" />
-              <path d="M22 26a3 4 0 1 0 0.01 0M40 26a3 4 0 1 0 0.01 0" fill="#4a3426" stroke="#4a3426" strokeWidth="2.4" />
-              <path d="M23 36c4 7 14 7 18 0z" fill="#4a3426" />
-              <path d="M28 40c2 2 6 2 8 0" fill="none" stroke="#e98a7a" strokeWidth="2.4" strokeLinecap="round" />
+      <div className="rec-body">
+        {/* 오늘의 노트: 날짜 + 질문 말풍선 */}
+        <section className="rec-card">
+          <span className="rec-tape" />
+          <div className="rec-date-row">
+            {/* 월·일을 항상 두 자리로 (예: 2026. 02. 05) */}
+            <span className="rec-date">{date.getFullYear()}. {pad(date.getMonth() + 1)}. {pad(date.getDate())}</span>
+            <span className="rec-rule" />
+          </div>
+          <div className="rec-ask">
+            <svg className="rec-bubble" viewBox="0 0 254 52" preserveAspectRatio="none" aria-hidden="true">
+              <path vectorEffect="non-scaling-stroke" d="M12 2.5C70 1 180 1.5 240 2.5C248 3 251.5 8 251.5 16V30C251.5 38 248 42 240 42.5H222L230 50L210 42.5C150 43.5 70 43 12 42.5C5 42 2.5 37 2.5 30V15C2.5 7 5 3 12 2.5Z" />
             </svg>
+            <p className="rec-question">오늘은 어떤 하루였나요?</p>
+            <img className="rec-face" src={wagri} alt="" draggable={false} />
           </div>
         </section>
 
-        <label className="write-label" htmlFor="note">오늘의 한마디</label>
-        <div className="write-note-box">
-          <textarea
-            id="note"
-            className="write-note"
-            value={note}
-            maxLength={MAX_NOTE}
-            placeholder="오늘 있었던 일이나 기억하고 싶은 감정을 자유롭게 적어주세요."
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <span className="write-count">{note.length}/{MAX_NOTE}</span>
-        </div>
+        {/* 오늘의 순간: 사진 (위) */}
+        <section className="rec-moment">
+          <div className="rec-photo-head">
+            <h3 className="rec-label">오늘의 순간</h3>
+            <p className="rec-help">사진으로 오늘을 남겨보세요. 사진 속 순간에서 챠카몬이 태어나요.<br />(최대 3장)</p>
+          </div>
+          <div className="rec-slots">
+            {slots.map((photo, i) =>
+              photo ? (
+                <div key={photo.id} className="rec-slot filled">
+                  <img src={photo.url} alt={`선택한 사진 ${i + 1}`} />
+                  <button className="rec-remove" onClick={() => removePhoto(photo.id)} aria-label="사진 삭제">×</button>
+                </div>
+              ) : i === photos.length ? (
+                // 추가 버튼은 첫 번째 빈칸(왼쪽부터 채워짐)에만. 한 번에 여러 장 골라도 됨
+                <button key={`empty-${i}`} className="rec-slot add" onClick={() => inputRef.current.click()}>
+                  <ImagePlus />
+                  <span>사진 추가</span>
+                </button>
+              ) : (
+                <div key={`empty-${i}`} className="rec-slot idle" aria-hidden="true" />
+              )
+            )}
+          </div>
+          <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={addPhotos} />
+          {warning && <p className="rec-warning" role="alert">{warning}</p>}
+        </section>
 
-        <h3 className="write-label">오늘의 순간</h3>
-        <p className="write-sub">사진으로 오늘을 남겨보세요 (최대 {MAX_PHOTOS}장)</p>
-        <div className="photo-slots">
-          {slots.map((photo, i) =>
-            photo ? (
-              <div key={photo.id} className="photo-slot filled">
-                <img src={photo.url} alt={`선택한 사진 ${i + 1}`} />
-                <button type="button" className="photo-remove" onClick={() => removePhoto(photo.id)} aria-label="사진 삭제">×</button>
-              </div>
-            ) : (
-              <button
-                key={`empty-${i}`}
-                type="button"
-                className="photo-slot empty"
-                onClick={() => inputRef.current.click()}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M13 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-6" />
-                  <path d="m3 17 5-5 4 4 2-2 7 7" />
-                  <circle cx="9" cy="8.5" r="1.6" />
-                  <path d="M18 2.5v6M15 5.5h6" />
-                </svg>
-                <span>사진 추가</span>
-              </button>
-            )
-          )}
-        </div>
-        <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={addPhotos} />
-
-        <p className="write-warning" role="alert">{warning}</p>
+        {/* 오늘의 한마디: 글 (아래) */}
+        <section className="rec-words">
+          <label className="rec-label" htmlFor="note">오늘의 한마디</label>
+          <div className="rec-input">
+            <textarea
+              id="note"
+              value={note}
+              maxLength={MAX_NOTE}
+              placeholder={'오늘 있었던 일이나 기억하고 싶은 감정을 자유롭게\n적어주세요.'}
+              onChange={(e) => setNote(e.target.value.slice(0, MAX_NOTE))}
+            />
+            <span className="rec-count">{note.length} / {MAX_NOTE}</span>
+          </div>
+        </section>
       </div>
 
-      <div className="write-footer">
-        <p>오늘의 기록으로 나만의 차카몬이 탄생해요!</p>
-        <button type="button" className="write-submit" onClick={submit} disabled={!canSubmit}>
-          {generating ? '차카몬 만드는 중…' : '차카몬 만들기'}
+      {/* 하단 만들기 영역 */}
+      <footer className="rec-footer">
+        <p className="rec-guide">
+          {submitting ? '챠카몬이 태어나는 중이에요. 잠시만 기다려 주세요!' : '오늘의 기록으로 나만의 챠카몬이 탄생해요!'}
+        </p>
+        <button className={`rec-make ${ready ? 'on' : ''}`} onClick={submit} disabled={!ready}>
+          {submitting ? '만드는 중...' : '챠카몬 만들기'}
         </button>
-      </div>
+      </footer>
     </div>
   );
 }
