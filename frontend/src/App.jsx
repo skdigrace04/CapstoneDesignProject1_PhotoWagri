@@ -28,8 +28,15 @@ export default function App() {
   const { characters, loadCharacters, clearCharacters } = useAppData();
 
   // 로그인 상태가 되면 내 캐릭터 목록을 불러온다
+  // 로그인 상태가 되면 내 이름도 불러온다 (캘린더 'OO님의 캘린더')
+  const [userName, setUserName] = useState('');
   useEffect(() => {
-    if (screen === 'app') loadCharacters();
+    if (screen !== 'app') return;
+    loadCharacters();
+    fetch('/session_check.php', { credentials: 'include' })
+      .then((res) => res.json())
+      .then((data) => setUserName(data.username || data.userid || ''))
+      .catch(() => {});
   }, [screen, loadCharacters]);
 
   useEffect(() => {
@@ -223,7 +230,7 @@ export default function App() {
               onSubmit={startGenerate}
             />
           ) : tab === 'calendar' ? (
-            <CalendarPage key={`cal-${tabKey}`} onWrite={openWrite} />
+            <CalendarPage key={`cal-${tabKey}`} onWrite={openWrite} userName={userName} />
           ) : tab === 'dex' ? (
             <DexPage key={`dex-${tabKey}-${dexOpenId ?? ''}`} openId={dexOpenId} />
           ) : tab === 'exchange' ? (

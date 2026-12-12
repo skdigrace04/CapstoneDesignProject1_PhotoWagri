@@ -143,11 +143,11 @@ export default function RoomScene({ month, decos = [], characters = [] }) {
       ))}
       <rect x="70" y="422" width="320" height="8" fill="#000" opacity=".06" />
 
-      {/* 왼쪽 벽 포스터 (그 달 장식 이모지) */}
+      {/* 왼쪽 벽 포스터 (그 달 장식 스티커) */}
       <polygon points="24,154 62,165 62,232 24,224" fill={room.sofa} opacity=".85" stroke="#fff" strokeWidth="3" />
-      <text x="43" y="204" fontSize="22" textAnchor="middle">{decos[0]}</text>
+      {decos[0] && <image href={decos[0]} x="27" y="176" width="32" height="34" />}
       <polygon points="36,86 62,93 62,132 36,127" fill={room.cushion} stroke={room.sofaShade} strokeWidth="2" />
-      <text x="49" y="117" fontSize="15" textAnchor="middle">{decos[1]}</text>
+      {decos[1] && <image href={decos[1]} x="39" y="98" width="21" height="24" />}
 
       {/* 창문 */}
       <rect x="190" y="110" width="150" height="190" rx="4" fill={FRAME} />
@@ -160,7 +160,7 @@ export default function RoomScene({ month, decos = [], characters = [] }) {
 
       {/* 오른쪽 선반 + 서랍장 */}
       <rect x="332" y="240" width="58" height="8" rx="2" fill={WOOD} />
-      <text x="362" y="236" fontSize="26" textAnchor="middle">{decos[2]}</text>
+      {decos[2] && <image href={decos[2]} x="333" y="204" width="44" height="36" preserveAspectRatio="xMidYMax meet" />}
       <rect x="318" y="336" width="80" height="94" rx="4" fill={WOOD} />
       <rect x="314" y="330" width="80" height="10" rx="3" fill="#5a3c28" />
       <line x1="318" y1="384" x2="398" y2="384" stroke="#000" strokeOpacity=".2" strokeWidth="2" />

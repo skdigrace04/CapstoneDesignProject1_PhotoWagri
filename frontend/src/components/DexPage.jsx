@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import ringImg from '../assets/dex-ring.png';
 import { MONTH_THEMES } from '../data/themes.js';
 import { inMonth, sortCharacters, toRecord, parseDateKey } from '../data/myCharacters.js';
 import { useAppData } from '../state/AppData.jsx';
@@ -17,23 +18,14 @@ const monthName = (m) => {
   return name[0] + name.slice(1).toLowerCase(); // SEPTEMBER → September
 };
 
-// 공책 위쪽 스프링
+// 공책 위쪽 스프링 (스프링 고리 이미지 6개)
 function Rings() {
   return (
-    <svg className="dex-rings" viewBox="0 0 204 44" aria-hidden="true">
-      {Array.from({ length: 6 }, (_, i) => {
-        const x = 8 + i * 34;
-        return (
-          <g key={i}>
-            <path
-              d={`M${x + 4} 34 C${x - 8} 26 ${x - 6} 3 ${x + 10} 4 C${x + 24} 5 ${x + 22} 26 ${x + 13} 34`}
-              fill="none" stroke="#6b5444" strokeWidth="3.2" strokeLinecap="round"
-            />
-            <circle cx={x + 5} cy="35" r="4" fill="#8a7464" />
-          </g>
-        );
-      })}
-    </svg>
+    <div className="dex-rings" aria-hidden="true">
+      {Array.from({ length: 6 }, (_, i) => (
+        <img key={i} src={ringImg} alt="" draggable={false} />
+      ))}
+    </div>
   );
 }
 

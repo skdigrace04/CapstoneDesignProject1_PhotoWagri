@@ -101,13 +101,116 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   background: var(--bg); min-height: 100%; padding: 0 14px 14px; display: flex; flex-direction: column;
   position: relative; transition: background .3s;
 }
-.hero { position: relative; height: min(170px, 43.6cqw); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-.deco { position: absolute; font-size: 38px; }
-.deco-0 { top: 8px; left: -2px; transform: rotate(-20deg); }
-.deco-1 { top: 4px; right: 6px; font-size: 44px; transform: rotate(20deg); }
-.deco-2 { top: 80px; left: 4px; font-size: 30px; }
-.deco-3 { top: 70px; right: 0; font-size: 34px; transform: rotate(-12deg); }
-.hero-text { position: absolute; top: 56px; left: 0; right: 0; text-align: center; font-size: 15px; font-weight: 700; padding: 0 56px; }
+/* ===== 계절별 캘린더 (시안 390×844, --u = 시안 1px). 색은 themes.js SEASON_THEMES → --s-* 변수 ===== */
+.calendar-page { --u: calc(100cqw / 390); }
+/* 달력 팝업: 모아보기 위에 계절 배경을 반투명하게 깔고, 카드가 아래(토글 뒤)에서 튀어 올라옴 */
+.cal-backdrop {
+  position: absolute; inset: 0; z-index: 3;
+  background: linear-gradient(to bottom, var(--s-bg1), var(--s-bg2) 40%, var(--s-bg3));
+  opacity: 0; pointer-events: none; transition: opacity .3s ease;
+}
+.cal-open .cal-backdrop { opacity: .94; pointer-events: auto; }
+.room-head { transition: opacity .25s ease; }
+.cal-open .room-head { opacity: 0; pointer-events: none; } /* 팝업 제목과 겹치지 않게 */
+.cal-sheet {
+  position: absolute; inset: 0; z-index: 4; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: calc(22 * var(--u)) calc(10 * var(--u)) calc(88 * var(--u)); /* 아래 = 토글 바 자리 */
+  pointer-events: none; visibility: hidden; transition: visibility 0s linear .35s;
+}
+.cal-open .cal-sheet { visibility: visible; transition-delay: 0s; }
+.cal-sheet .cal-owner, .cal-sheet .cal-card { pointer-events: auto; }
+.cal-sheet .cal-owner { opacity: 0; transform: translateY(calc(-8 * var(--u))); transition: opacity .25s ease, transform .25s ease; }
+.cal-open .cal-sheet .cal-owner { opacity: 1; transform: none; transition-delay: .1s; }
+/* 닫힐 때는 빠르게 쏙, 열릴 때는 살짝 지나쳤다 돌아오며 '뿅' */
+.cal-sheet .cal-card {
+  transform: translateY(calc((var(--card-h) + 140) * var(--u)));
+  transition: transform .3s cubic-bezier(.5, 0, .9, .4);
+}
+.cal-open .cal-sheet .cal-card { transform: none; transition: transform .55s cubic-bezier(.25, 1.3, .45, 1); }
+.is-gather .view-bar { z-index: 5; transition: background .3s ease; }
+.calendar-page.cal-open .view-bar { background: linear-gradient(to top, var(--s-bg3) 55%, transparent); }
+@media (prefers-reduced-motion: reduce) { .cal-sheet .cal-card, .cal-open .cal-sheet .cal-card { transition: none; } }
+/* 스와이프 영역: 브라우저 기본 스크롤·끌기·글자 선택 대신 스와이프로 처리 */
+.gather-room, .cal-card, .cal-backdrop, .view-toggle { touch-action: none; user-select: none; -webkit-user-select: none; }
+.gather-room image, .cal-card img { -webkit-user-drag: none; }
+/* 달이 바뀔 때 날짜 칸이 넘긴 방향에서 밀려 들어옴 */
+.grid.slide-next { animation: cal-slide-next .28s ease-out; }
+.grid.slide-prev { animation: cal-slide-prev .28s ease-out; }
+@keyframes cal-slide-next { from { transform: translateX(calc(36 * var(--u))); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cal-slide-prev { from { transform: translateX(calc(-36 * var(--u))); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .grid.slide-next, .grid.slide-prev { animation: none; } }
+.cal-owner {
+  text-align: center; font-family: 'YeogiOttaeJalnan', sans-serif; font-weight: 400;
+  font-size: calc(22 * var(--u)); line-height: 1.2; color: #7b3f1c; letter-spacing: -0.02em;
+}
+/* 카드는 아래쪽(토글 바로 위)에 붙고, 남는 공간은 제목과 카드 사이로 */
+.cal-card {
+  position: relative; flex: none; margin-top: auto;
+  height: calc(var(--card-h) * var(--u));
+  padding: calc(29 * var(--u)) calc(14 * var(--u)) 0;
+}
+.cal-card-bg { position: absolute; left: calc(-6 * var(--u)); top: calc(-2 * var(--u)); width: calc(382 * var(--u)); height: calc((var(--card-h) + 12) * var(--u)); overflow: visible; pointer-events: none; }
+/* 카드 둘레의 선 그림 장식 (top/bottom: 카드 위·아래 기준) */
+.cal-deco {
+  position: absolute; z-index: 3; left: calc(var(--x) * var(--u)); width: calc(var(--w) * var(--u)); height: auto;
+  transform: rotate(var(--r)); pointer-events: none; user-select: none;
+}
+.cal-deco[style*="--top"] { top: calc(var(--top) * var(--u)); }
+.cal-deco[style*="--bottom"] { bottom: calc(var(--bottom) * var(--u)); }
+.cal-head { position: relative; display: flex; align-items: flex-end; justify-content: space-between; height: calc(64 * var(--u)); }
+.cal-ym { font-family: 'Somelist', sans-serif; color: var(--s-ink); line-height: 1; filter: drop-shadow(0 calc(2 * var(--u)) 0 var(--s-cardLine)); }
+.cal-year, .cal-month {
+  -webkit-text-stroke: calc(6 * var(--u)) #fffcf2; paint-order: stroke fill; letter-spacing: 0.02em; white-space: nowrap;
+}
+.cal-year { font-size: calc(27 * var(--u)); }
+.cal-month { font-size: calc(29 * var(--u)); font-weight: 400; margin-top: calc(2 * var(--u)); }
+.cal-arrows { display: flex; align-items: center; gap: calc(10 * var(--u)); margin: 0 calc(6 * var(--u)) calc(4 * var(--u)) 0; }
+.cal-card .month-arrow {
+  width: calc(32 * var(--u)); height: calc(32 * var(--u));
+  border: calc(1.5 * var(--u)) solid var(--s-ring); background: var(--s-cell); color: var(--s-ink);
+  box-shadow: 0 calc(2 * var(--u)) 0 color-mix(in srgb, var(--s-ring) 45%, transparent);
+}
+.cal-card .month-arrow svg { width: calc(17 * var(--u)); height: calc(17 * var(--u)); stroke-width: 3.2; }
+.today-btn {
+  height: calc(32 * var(--u)); padding: 0 calc(12 * var(--u)); border-radius: 999px;
+  border: calc(1.5 * var(--u)) solid var(--s-ring); background: var(--s-week); color: var(--s-ink);
+  font-family: 'YeogiOttaeJalnan', sans-serif; font-size: calc(13 * var(--u)); line-height: 1;
+  box-shadow: 0 calc(2 * var(--u)) 0 color-mix(in srgb, var(--s-ring) 45%, transparent);
+  transition: opacity .2s ease;
+}
+.today-btn:active:not(:disabled) { transform: translateY(1px); }
+.today-btn:disabled { opacity: .45; cursor: default; }
+.room-today { display: block; margin: calc(8 * var(--u)) auto 0; height: calc(28 * var(--u)); font-size: calc(12 * var(--u)); animation: room-today-in .25s ease-out; }
+@keyframes room-today-in { from { opacity: 0; transform: translateY(calc(-4 * var(--u))) scale(.9); } to { opacity: 1; transform: none; } }
+.weekdays {
+  position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; text-align: center;
+  height: calc(26 * var(--u)); margin-top: calc(23 * var(--u)); border-radius: 999px; background: var(--s-week);
+  font-family: 'Somelist', sans-serif; font-size: calc(13 * var(--u)); color: #612800;
+}
+.grid {
+  position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: calc(60 * var(--u));
+  gap: calc(2 * var(--u)); margin-top: calc(10 * var(--u));
+}
+.cell {
+  position: relative; border-radius: calc(8 * var(--u));
+  background: var(--s-cell); border: calc(1 * var(--u)) solid var(--s-cellLine);
+}
+/* 앞뒤 달 날짜: 칸은 카드 바탕에 녹아들게 연하게, 숫자도 흐리게 (누를 수 없음) */
+.cell.other { background: color-mix(in srgb, var(--s-cell) 45%, transparent); border-color: color-mix(in srgb, var(--s-cellLine) 50%, transparent); }
+.cell.other .num { color: color-mix(in srgb, var(--s-num) 32%, transparent); }
+/* 오늘: 요일 띠 색 + 흰 안쪽 테두리 + 아래가 진한 '눌리는 버튼' 모양 */
+.cell.today {
+  background: var(--s-week); border: calc(1.5 * var(--u)) solid var(--s-ring);
+  box-shadow: inset 0 0 0 calc(2 * var(--u)) #fff, inset 0 calc(-9 * var(--u)) 0 var(--s-lip);
+}
+/* 날짜 숫자: 칸 가운데. 캐릭터가 있는 칸은 왼쪽 위로 작게 비켜 줌 */
+.num {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: calc(18 * var(--u)); line-height: 1; color: var(--s-num);
+}
+.cell.today .num { bottom: calc(6 * var(--u)); }
+.cell.has-char .num { inset: calc(4 * var(--u)) auto auto calc(5 * var(--u)); font-size: calc(11 * var(--u)); }
 /* 캘린더 / 모아보기 토글 (알약 모양, 선택된 쪽에 knob) — 색은 월별 테마(themes.js)를 따름 */
 .view-toggle {
   position: relative;
@@ -149,23 +252,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   font-family: 'YeogiOttaeJalnan', sans-serif; font-size: 20px; letter-spacing: 3px; line-height: 1;
   color: var(--line);
 }
-.month-title { text-align: center; font-family: 'Somelist', sans-serif; font-size: min(42px, 10.4cqw); white-space: nowrap; letter-spacing: 2px; color: var(--title); -webkit-text-stroke: 2px var(--line); paint-order: stroke fill; line-height: 1; }
 
-.weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-family: 'YeogiOttaeJalnan', sans-serif; font-size: 15px; font-weight: normal; margin: 10px 0 4px; }
-/* 달력 자리: 항상 6주 높이 (칸 비율 1:1.3 × 6줄 = 7:7.8) → 5주인 달은 아래가 비고, 그 아래 요소 위치는 고정 */
-.calendar-area { aspect-ratio: 7 / 7.8; }
-.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 3px solid var(--line); border-left: 3px solid var(--line); background: var(--paper); border-radius: 4px; }
-.cell {
-  aspect-ratio: 1 / 1.3; position: relative; border-right: 3px solid var(--line); border-bottom: 3px solid var(--line);
-  text-align: left; padding: 4px 6px; display: block; /* 숫자를 모서리에서 살짝 안쪽으로 */
-}
-/* 지난달·다음달 빈칸: 바탕만 연하게 (칸 전체를 반투명하게 하면 테두리까지 흐려져 이번 달 칸 선이 끊겨 보임) */
-.cell.blank { background: color-mix(in srgb, var(--bg) 55%, var(--paper)); cursor: default; }
-.cell.today { background: var(--today); }
-/* 날짜 숫자: 칸(button)은 내용을 세로 가운데 정렬하므로 좌측 상단에 고정 */
-.num { position: absolute; top: 5px; left: 6px; font-size: 15px; font-weight: 700; color: var(--faint); line-height: 1; }
-/* 도장(캐릭터): 칸 아래쪽에 배치해 좌측 상단 숫자와 겹치지 않게, 화면 너비에 따라 크기 조절 */
-.stamp { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 2px; font-size: min(26px, 6.6cqw); line-height: 1; }
 /* 캐릭터의 방: 날짜 칸 안. 숫자(좌측 상단)를 피해 아래쪽에 캐릭터를 세움 */
 /* 캐릭터 자리: 좌우 여백을 똑같이, 위아래 여백도 비슷하게 해서 칸 정가운데 (아래를 3px 띄움) */
 .room { position: absolute; inset: 8px 2px 3px 2px; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
@@ -247,12 +334,20 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .bar div { height: 100%; background: var(--title); }
 .count { text-align: right; }
+/* 하단 바 계절 색 (캘린더·모아보기 공통): 시안의 알약 토글 200×36 */
+.calendar-page .view-bar { grid-template-columns: calc(200 * var(--u)) 1fr; gap: calc(16 * var(--u)); }
+.calendar-page .view-toggle { height: calc(36 * var(--u)); border: calc(1.5 * var(--u)) solid var(--s-knob); background: #fffaf3; }
+.calendar-page .view-toggle-knob { background: var(--s-knob); }
+.calendar-page .view-toggle button { font-size: calc(13 * var(--u)); color: var(--s-ink); opacity: .8; }
+.calendar-page .view-toggle button.active { opacity: 1; }
+.calendar-page .progress-box { font-size: calc(12 * var(--u)); color: var(--s-ink); }
+.calendar-page .bar { height: calc(10 * var(--u)); border: calc(1.5 * var(--u)) solid var(--s-ring); background: #fffaf3; }
+.calendar-page .bar div { background: var(--s-lip); }
 /* 모아보기 방 안의 캐릭터 이미지: 기본 모션(숨쉬기/살랑살랑) + 터치 통통 (SVG 이미지라 자기 크기 기준으로 움직임) */
 .room-chara-img { transform-box: fill-box; transform-origin: 50% 95%; }
 .room-chara-img.idle-breathe { animation: room-breathe 2.6s ease-in-out infinite; }
 .room-chara-img.idle-sway { animation: room-sway 2.8s ease-in-out infinite; }
 .room-chara-img.tap { animation: room-hop 2.98s ease-in-out; }
-.bottom-deco { display: flex; justify-content: space-between; font-size: 34px; padding: 0 8px; margin-top: auto; }
 
 /* title screen */
 .title-screen {
@@ -409,7 +504,8 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   position: relative; padding: 5px 0 0 14px;
   font-family: 'YeogiOttaeJalnan', sans-serif; font-size: 17px; font-weight: normal; line-height: 1.2;
 }
-.dex-rings { position: absolute; top: -22px; right: 10px; width: 186px; height: auto; }
+.dex-rings { position: absolute; top: -22px; right: 10px; width: 186px; display: flex; justify-content: space-between; pointer-events: none; }
+.dex-rings img { width: 24px; height: auto; user-select: none; } /* 원본 28×47, 아래 구멍이 공책 안쪽에 오도록 */
 
 .dex-filters { display: flex; gap: 10px; }
 .dex-select select {
