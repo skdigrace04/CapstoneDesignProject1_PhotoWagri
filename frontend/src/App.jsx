@@ -30,12 +30,16 @@ export default function App() {
   // 로그인 상태가 되면 내 캐릭터 목록을 불러온다
   // 로그인 상태가 되면 내 이름도 불러온다 (캘린더 'OO님의 캘린더')
   const [userName, setUserName] = useState('');
+  const [userId, setUserId] = useState('');
   useEffect(() => {
     if (screen !== 'app') return;
     loadCharacters();
     fetch('/session_check.php', { credentials: 'include' })
       .then((res) => res.json())
-      .then((data) => setUserName(data.username || data.userid || ''))
+      .then((data) => {
+        setUserName(data.username || data.userid || '');
+        setUserId(data.userid || '');
+      })
       .catch(() => {});
   }, [screen, loadCharacters]);
 
@@ -168,6 +172,7 @@ export default function App() {
   };
 
   const logout = () => {
+    fetch('/logout.php', { credentials: 'include' }).catch(() => {}); // 서버 세션도 끝냄 (새로고침해도 로그아웃 상태)
     setWriteDate(null);
     closeBirth();
     clearCharacters();
@@ -241,6 +246,8 @@ export default function App() {
               onGoCalendar={() => changeTab('calendar')}
               onProposeExchange={proposeExchange}
               onLogout={logout}
+              userName={userName}
+              userId={userId}
             />
           )}
         </div>

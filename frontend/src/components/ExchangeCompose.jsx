@@ -23,6 +23,7 @@ export default function ExchangeCompose({ holding, onBack, onSent }) {
 
   return (
     <Screen
+      className="soft-screen"
       title="교환 요청하기"
       onBack={onBack}
       footer={<button className="title-btn" onClick={submit}>요청 보내기</button>}
