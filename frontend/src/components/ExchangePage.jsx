@@ -12,43 +12,78 @@ export default function ExchangePage({ initial }) {
   const { view, push, pop, reset } = useViewStack(initial ?? undefined);
   const [query, setQuery] = useState('');
 
-  // 교환01: 캐릭터 교환 메인
+  // 친구 메인: 검색 + 받은/보낸 요청 + 친구 목록 + 친구들의 챠카몬
   if (view.name === 'main') {
     const q = query.trim();
     const holdings = OTHER_HOLDINGS.filter(
       (h) => !q || getCharacter(h.characterId).name.includes(q) || h.owner.includes(q)
     );
+    const friends = [...new Set(OTHER_HOLDINGS.map((h) => h.owner))];
     return (
-      <Screen title="교환">
-        <input
-          className="search-input"
-          value={query}
-          placeholder="캐릭터 이름이나 사용자 검색"
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <div className="chip-row">
-          <button className="chip" onClick={() => push({ name: 'received' })}>
-            받은 요청 {received.length > 0 && <b>{received.length}</b>}
+      <div className="fr-page">
+        <h2 className="fr-title">친구</h2>
+
+        <label className="fr-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+          <span className="sr-only">검색</span>
+          <input
+            value={query}
+            placeholder="캐릭터 이름이나 친구 검색"
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button type="button" className="fr-clear" onClick={() => setQuery('')} aria-label="검색어 지우기">×</button>
+          )}
+        </label>
+
+        <div className="fr-requests">
+          <button type="button" className="fr-req" onClick={() => push({ name: 'received' })}>
+            <span className="fr-req-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5" /><path d="M12 4v10M8 10l4 4 4-4" /></svg></span>
+            <span className="fr-req-label">받은 요청</span>
+            <span className={`fr-badge ${received.length ? 'on' : ''}`}>{received.length}</span>
           </button>
-          <button className="chip" onClick={() => push({ name: 'sent' })}>
-            보낸 요청 {sent.length > 0 && <b>{sent.length}</b>}
+          <button type="button" className="fr-req" onClick={() => push({ name: 'sent' })}>
+            <span className="fr-req-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5" /><path d="M12 14V4M8 8l4-4 4 4" /></svg></span>
+            <span className="fr-req-label">보낸 요청</span>
+            <span className={`fr-badge ${sent.length ? 'on' : ''}`}>{sent.length}</span>
           </button>
         </div>
-        <p className="write-label">인기 · 친구들의 챠카몬</p>
-        <div className="row-list">
-          {holdings.length === 0 && <p className="empty-note">검색 결과가 없어요</p>}
+
+        <h3 className="fr-section">내 친구 <small>{friends.length}</small></h3>
+        <div className="fr-friends">
+          {friends.map((name, i) => (
+            <button
+              key={name}
+              type="button"
+              className={`fr-friend ${q === name ? 'on' : ''}`}
+              onClick={() => setQuery(q === name ? '' : name)}
+              aria-pressed={q === name}
+            >
+              <span className={`fr-avatar c${i % 4}`}>{name[0]}</span>
+              <span className="fr-friend-name">{name}</span>
+            </button>
+          ))}
+        </div>
+
+        <h3 className="fr-section">{q ? `'${q}' 검색 결과` : '친구들의 챠카몬'}</h3>
+        <div className="fr-card">
+          {holdings.length === 0 && <p className="fr-empty">검색 결과가 없어요</p>}
           {holdings.map((h) => {
             const c = getCharacter(h.characterId);
             return (
-              <button key={h.id} className="row-card" onClick={() => push({ name: 'other', holding: h })}>
-                <span className="row-emoji">{c.emoji}</span>
-                <span className="row-main">{c.name}</span>
-                <span className="row-sub">{h.owner}님</span>
+              <button key={h.id} type="button" className="fr-row" onClick={() => push({ name: 'other', holding: h })}>
+                <span className="fr-char">{c.emoji}</span>
+                <span className="fr-row-text">
+                  <strong>{c.name}</strong>
+                  <small>{h.owner}님의 챠카몬</small>
+                </span>
+                {wishlist.includes(c.id) && <span className="fr-heart" aria-label="관심 캐릭터">♥</span>}
+                <svg className="set-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
               </button>
             );
           })}
         </div>
-      </Screen>
+      </div>
     );
   }
 
@@ -91,7 +126,7 @@ export default function ExchangePage({ initial }) {
   // 받은 요청 목록
   if (view.name === 'received') {
     return (
-      <Screen title="받은 요청" onBack={pop}>
+      <Screen className="soft-screen" title="받은 요청" onBack={pop}>
         <div className="row-list">
           {received.length === 0 && <p className="empty-note">받은 요청이 없어요</p>}
           {received.map((r) => (
@@ -118,6 +153,7 @@ export default function ExchangePage({ initial }) {
     };
     return (
       <Screen
+        className="soft-screen"
         title="요청 확인"
         onBack={pop}
         footer={
@@ -143,7 +179,7 @@ export default function ExchangePage({ initial }) {
   // 교환 완료 / 거절 처리 결과
   if (view.name === 'done') {
     return (
-      <Screen title={view.accept ? '교환 완료' : '거절 완료'} footer={<button className="title-btn" onClick={() => reset({ name: 'main' })}>확인</button>}>
+      <Screen className="soft-screen" title={view.accept ? '교환 완료' : '거절 완료'} footer={<button className="title-btn" onClick={() => reset({ name: 'main' })}>확인</button>}>
         <div className="trade">
           {view.accept ? (
             <p>교환이 완료됐어요!<br />{view.offerName}이(가) 도감에 추가됐어요.</p>
@@ -157,7 +193,7 @@ export default function ExchangePage({ initial }) {
 
   // 보낸 요청 목록
   return (
-    <Screen title="보낸 요청" onBack={pop}>
+    <Screen className="soft-screen" title="보낸 요청" onBack={pop}>
       <div className="row-list">
         {sent.length === 0 && <p className="empty-note">보낸 요청이 없어요</p>}
         {sent.map((s) => (

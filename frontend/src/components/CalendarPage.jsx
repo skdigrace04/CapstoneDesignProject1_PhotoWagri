@@ -154,7 +154,7 @@ export default function CalendarPage({ onWrite, userName = '' }) {
   return (
     <div className={`calendar-page is-gather ${open ? 'cal-open' : ''}`} style={themeVars}>
       <div className="gather-room" {...roomSwipe}>
-        <RoomScene month={month} decos={theme.top} characters={monthChars} />
+        <RoomScene month={month} characters={monthChars} />
         <div className="room-head">
           <p className="month-year">{year}</p>
           <div className="month-head">

@@ -3,7 +3,11 @@ export default function Screen({ title, onBack, right, footer, className = '', c
   return (
     <div className={`screen ${className}`}>
       <header className="screen-header">
-        {onBack && <button onClick={onBack} aria-label="뒤로가기">←</button>}
+        {onBack && (
+          <button onClick={onBack} aria-label="뒤로가기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+          </button>
+        )}
         <h2>{title}</h2>
         {right}
       </header>
