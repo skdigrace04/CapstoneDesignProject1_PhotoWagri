@@ -50,7 +50,7 @@ export default function CalendarPage({ onWrite, userName = '' }) {
   const { characters } = useAppData();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
-  const [view, setView] = useState('gather'); // gather(모아보기, 기본) | calendar(아래에서 올라오는 달력 팝업)
+  const [view, setView] = useState('calendar'); // calendar(아래에서 올라오는 달력 팝업, 기본) | gather(모아보기)
   const [tapped, setTapped] = useState(null); // 방금 터치한 캐릭터 id (터치 모션 재생 중)
   const [slide, setSlide] = useState(''); // 달이 바뀐 방향 (next | prev) → 날짜 칸이 그쪽에서 밀려 들어옴
 

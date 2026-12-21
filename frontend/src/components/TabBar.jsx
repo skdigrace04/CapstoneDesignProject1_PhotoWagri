@@ -80,8 +80,6 @@ export default function TabBar({ tab, onChange, onWrite, disabled = false }) {
         <Icon name="camera" />
       </button>
       {TABS.slice(2).map(render)}
-      {/* 하단 홈 인디케이터 바 (장식) */}
-      <span className="tabbar-indicator" aria-hidden="true" />
     </nav>
   );
 }

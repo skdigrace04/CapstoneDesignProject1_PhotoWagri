@@ -29,10 +29,11 @@ const INFO_ICONS = {
 export default function CharacterDetail({ character, title = '캐릭터 상세', meta, collected = false, record, onBack, actions }) {
   const extra = detailOf(character);
   const photos = record?.photos ?? [];
+  // 순서: 소개(✦) → 성격(✔) → 키워드(♡)
   const rows = [
+    extra.desc && { icon: 'spark', label: '소개', value: extra.desc },
     extra.personality && { icon: 'check', label: '성격', value: extra.personality },
     extra.keywords.length > 0 && { icon: 'heart', label: '취향', value: extra.keywords.join(' · ') },
-    extra.desc && { icon: 'spark', label: '소개', value: extra.desc },
   ].filter(Boolean);
 
   return (
@@ -76,7 +77,7 @@ export default function CharacterDetail({ character, title = '캐릭터 상세',
         </>
       )}
 
-      {/* 정보 카드: 성격 → 취향(키워드) → 소개 */}
+      {/* 정보 카드: 소개 → 성격 → 취향(키워드) */}
       {rows.length > 0 && (
         <div className="cd-info">
           {rows.map((r) => (
