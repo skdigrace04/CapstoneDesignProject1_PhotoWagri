@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import wagri from '../assets/wagri.png';
 
 // 오늘 기록하기 (시안 390×844 기준)
-// 순서: 노트 카드(날짜·질문·캐릭터) → 오늘의 한마디(글) → 오늘의 순간(사진, 왼쪽부터 채움) → 하단 만들기 버튼
+// 순서: 노트 카드(날짜·질문·캐릭터) → 오늘의 순간(사진, 왼쪽부터 채움) → 오늘의 한마디(글) → 하단 만들기 버튼
 
 const MAX_PHOTOS = 3;
-const MAX_NOTE = 200; // 시안 기준 200자 (DB note 칸은 500자)
+const MAX_NOTE = 500; // DB note 칸도 500자
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -86,25 +86,10 @@ export default function WritePage({ date, onBack, onSubmit, submitting = false }
           <img className="rec-face" src={wagri} alt="" draggable={false} />
         </section>
 
-        {/* 오늘의 한마디: 글 */}
-        <section className="rec-words">
-          <label className="rec-label" htmlFor="note">오늘의 한마디</label>
-          <div className="rec-input">
-            <textarea
-              id="note"
-              value={note}
-              maxLength={MAX_NOTE}
-              placeholder={'오늘 있었던 일이나 기억하고 싶은 감정을\n자유롭게 적어주세요.'}
-              onChange={(e) => setNote(e.target.value.slice(0, MAX_NOTE))}
-            />
-            <span className="rec-count">{note.length}/{MAX_NOTE}</span>
-          </div>
-        </section>
-
-        {/* 오늘의 순간: 사진 (빈칸 어디를 눌러도 추가, 왼쪽부터 채워짐) */}
+        {/* 오늘의 순간: 사진 (위). 추가 버튼은 첫 번째 빈칸에만, 왼쪽부터 채워짐 */}
         <section className="rec-moment">
           <h3 className="rec-label">오늘의 순간</h3>
-          <p className="rec-help">사진으로 오늘을 남겨보세요 (최대 {MAX_PHOTOS}장)</p>
+          <p className="rec-help">사진으로 오늘을 남겨보세요. 사진 속 순간에서 챠카몬이 태어나요.<br />(최대 {MAX_PHOTOS}장)</p>
           <div className="rec-slots">
             {slots.map((photo, i) =>
               photo ? (
@@ -114,18 +99,39 @@ export default function WritePage({ date, onBack, onSubmit, submitting = false }
                   </span>
                   <button className="rec-remove" onClick={() => removePhoto(photo.id)} aria-label="사진 삭제">×</button>
                 </div>
-              ) : (
+              ) : i === photos.length ? (
+                // 추가 버튼은 첫 번째 빈칸에만 (한 번에 여러 장 골라도 됨)
                 <button key={`empty-${i}`} type="button" className="rec-slot add" onClick={() => inputRef.current.click()}>
                   <span className="rec-slot-inner">
                     <ImagePlus />
                     <span>사진 추가</span>
                   </span>
                 </button>
+              ) : (
+                // 아직 차례가 아닌 빈칸: 눌러도 반응 없음
+                <div key={`empty-${i}`} className="rec-slot idle" aria-hidden="true">
+                  <span className="rec-slot-inner" />
+                </div>
               )
             )}
           </div>
           <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={addPhotos} />
           {warning && <p className="rec-warning" role="alert">{warning}</p>}
+        </section>
+
+        {/* 오늘의 한마디: 글 (아래) */}
+        <section className="rec-words">
+          <label className="rec-label" htmlFor="note">오늘의 한마디</label>
+          <div className="rec-input">
+            <textarea
+              id="note"
+              value={note}
+              maxLength={MAX_NOTE}
+              placeholder={'오늘 있었던 일이나 기억하고 싶은 감정을 자유롭게\n적어주세요.'}
+              onChange={(e) => setNote(e.target.value.slice(0, MAX_NOTE))}
+            />
+            <span className="rec-count">{note.length}/{MAX_NOTE}</span>
+          </div>
         </section>
       </div>
 
